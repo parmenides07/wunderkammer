@@ -118,21 +118,15 @@ module.exports = async ({ browser, source }) => {
     assert.match(await git(['show', '--format=', '--name-only', 'HEAD']), /personal\/documents\/file-.*\.org.html/);
     assert.match(await git(['show', '--format=', '--name-only', 'HEAD']), /personal\/assets\/file-.*\.org.zip/);
 
-    // The explicit all-repository choice includes code and staged changes, and
-    // the fresh build ships the current runtime rather than stale public files.
-    const runtime = await fs.readFile(path.join(root, 'client/main.js'), 'utf8') + '\n// browser publish code change\n';
-    await fs.writeFile(path.join(root, 'client/main.js'), runtime);
+    // Content-only publishing never includes source or staged unrelated files.
+    await fs.appendFile(path.join(root, 'client/main.js'), '\n// unpublished application change\n');
     await git(['add', '--', 'README.md']);
+    const headBeforeCode = await git(['rev-parse','HEAD']);
     await button.click(); await waitStatus('^Publishing failed: Unrelated staged');
-    await page.locator('#publish-scope').selectOption('all');
-    await page.reload(); await canvasReady(page); await page.waitForSelector('#editor-tools');
-    assert.equal(await page.locator('#publish-scope').inputValue(), 'all');
-    await button.click(); await waitStatus('^Pushed successfully');
-    assert.equal(await git(['show', 'HEAD:personal/client/main.js']), runtime.trim());
-    assert.equal(await git(['show', 'HEAD:README.md']), 'unrelated staged');
-    assert.equal(await git(['log', '-1', '--format=%s']), 'Publish site changes');
-    assert.equal(await git(['status', '--porcelain']), '');
-    await button.click(); await waitStatus('^Nothing new to publish$');
+    assert.equal(await page.locator('#publish-scope').count(),0);
+    await git(['restore','--staged','--','README.md']);
+    await button.click(); await waitStatus('^Publishing failed: Zibaldone application');
+    assert.equal(await git(['rev-parse','HEAD']), headBeforeCode);
 
     // The optional link is deliberately a deployment-status link, never a claim
     // that a successful push has already updated Pages.
@@ -142,7 +136,7 @@ module.exports = async ({ browser, source }) => {
     await page.screenshot({ path: '/tmp/zibaldone-publish-editor.png' });
     await page.goto(origin + '/personal/'); await canvasReady(page); await page.waitForSelector('.object');
     assert.equal(await page.locator('#publish-page').count(), 0); assert.equal(await page.locator('#publish-scope').count(), 0); assert.deepEqual(errors, []);
-    console.log('Publish UI verified: both scopes, remembered all-changes choice, current code build, save-before-push, progress, no changes, save failures, staged safety, auth errors, concurrent requests, pending uploads and viewer isolation.');
+    console.log('Publish UI verified: content-only scope, unpublished code rejection, save-before-push, progress, no changes, save failures, staged safety, auth errors, concurrent requests, pending uploads and viewer isolation.');
   } finally {
     releasePush?.(); await context?.close(); if (server) await new Promise(resolve => server.close(resolve));
     await fs.rm(directory, { recursive: true, force: true });

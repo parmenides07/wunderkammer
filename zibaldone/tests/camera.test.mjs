@@ -205,16 +205,16 @@ test('translation: a tiny object, a large image and widely separated negative ob
   }
 });
 
-test('wheel, drag and single-finger movement share wrapping while pinch and direct camera sets do not', () => {
+test('wheel, drag and single-finger movement keep stable coordinates with wrapping disabled', () => {
   const { camera, send } = touchCamera({ x: 0, y: 0, zoom: 1 });
   camera.panBounds = () => bounds;
   camera.touchDevice = { matches: false }; camera.wheelMode = 'trackpad';
   const [lo, hi] = wrapInterval(bounds, camera.size, 1).x;
   camera.set({ x: hi + 0.1, y: 0, zoom: 1 });
   camera.wheel({ target: {}, deltaX: 0.5, deltaY: 0, deltaMode: 0, timeStamp: 0, preventDefault() {} });
-  near(camera.value.x, lo + 0.5 / GRID);
+  near(camera.value.x, hi + 0.1 + 0.5 / GRID);
   camera.set({ x: hi + 0.1, y: 0, zoom: 1 }); send('down', 1, 100, 300); send('move', 1, 95.2, 300);
-  near(camera.value.x, lo + 4.8 / GRID); send('up', 1);
+  near(camera.value.x, hi + 0.1 + 4.8 / GRID); send('up', 1);
   camera.set({ x: hi + 10, y: 0, zoom: 1 });
   send('down', 1, 100, 300); send('down', 2, 200, 300);
   send('move', 1, 90, 300); send('move', 2, 210, 300);
@@ -225,7 +225,7 @@ test('wheel, drag and single-finger movement share wrapping while pinch and dire
 });
 
 test('reflection: all four exits reflect the perpendicular coordinate with only two screen pixels of clearance', () => {
-  assert.equal(WRAP_MODE, 'adaptive'); assert.equal(WRAP_CLEARANCE_PX, 2);
+  assert.equal(WRAP_MODE, 'off'); assert.equal(WRAP_CLEARANCE_PX, 2);
   for (const zoom of [MIN_ZOOM, 0.5, 1, 2.75, MAX_ZOOM]) {
     const limits = wrapInterval(bounds, size, zoom), step = 0.5 / (GRID * zoom);
     near((limits.x[1] - bounds.maxX) * GRID * zoom - size.width / 2, 2);

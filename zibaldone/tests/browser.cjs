@@ -53,7 +53,7 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
     await require('./trail.cjs').local({ browser, origin, root });
     await require('./publish.cjs')({ browser, source });
     await require('./autosave.cjs')({ browser, origin, root });
-    await require('./wrapping.cjs')({ page, browser, origin, root });
+    await require('./index.cjs')({ page, browser, origin, root });
     await page.goto(origin + '/personal/'); await canvasReady(page); await ready(page);
 
     const canvasBox = await page.locator('#viewport').boundingBox();
@@ -414,7 +414,7 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
       await require('./typography.cjs').static({ page, origin: staticOrigin, base });
       await require('./files.cjs').static({ page, origin: staticOrigin, base });
       await require('./trail.cjs').static({ browser, origin: staticOrigin, base });
-      await require('./wrapping.cjs').static({ page, origin: staticOrigin, base });
+      await require('./index.cjs').static({ page, origin: staticOrigin, base });
     }
     assert.deepEqual(errors, []);
     console.log('Browser checks passed: wheel/trackpad modes, pointer zoom, link feedback, focus, editing, save/reload, touch pan/pinch, finger handoff, native zoom access outside canvas, static isolation.');

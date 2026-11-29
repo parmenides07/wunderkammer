@@ -1,4 +1,6 @@
-import { GRID, validatePage, elementBounds, linePoints, isMaximizable, isInteractive, canInvert, spaceURL } from './model.js';
+import { GRID, validatePage, elementBounds, linePoints, isMaximizable, isInteractive, canInvert, spaceURL, openingCamera } from './model.js';
+import { pageMode } from './index-layout.js';
+import { renderIndex } from './index-view.js';
 import { Camera } from './camera.js';
 import { parseRoute, canvasURL, routeURL } from './routes.js';
 import { createTrail } from './trail.js';
@@ -54,7 +56,9 @@ export class Space {
     this.viewport = document.querySelector('#viewport');
     this.world = document.querySelector('#world');
     this.nodes = new Map();
-    this.camera = new Camera(this.viewport, this.world, page.camera);
+    this.localEditor = !!document.querySelector('meta[name=zibaldone-editor-token]');
+    this.camera = new Camera(this.viewport, this.world, openingCamera(page, { width: this.viewport.clientWidth, height: this.viewport.clientHeight }));
+    this.camera.onInput = () => { this.openingPending = false; };
     this.camera.onChange = () => this.updateFocusControls();
     this.world.addEventListener('pointerover', event => {
       this.hoveredAsset = event.pointerType !== 'touch' && matchMedia('(any-hover: hover)').matches
@@ -70,6 +74,7 @@ export class Space {
     this.world.addEventListener('focusin', () => this.updateAssetFeedback());
     this.world.addEventListener('focusout', () => queueMicrotask(() => this.updateAssetFeedback()));
     this.dialog = document.querySelector('#focus-view');
+    document.querySelector('#reset-view').onclick = () => this.resetView();
     document.querySelector('#close-focus').addEventListener('click', () => this.dialog.close());
     this.dialog.addEventListener('close', () => {
       document.querySelector('#focus-content video')?.pause();
@@ -86,11 +91,22 @@ export class Space {
       document.fonts.addEventListener('loadingdone', () => this.invalidateBounds());
     }
     this.render();
+    this.resetView();
     document.title = `${page.slug === 'home' ? 'A place in space' : page.slug.replaceAll('-', ' ')} — Zibaldone`;
   }
   render() {
-    for (const video of this.world.querySelectorAll('video')) video.pause();
+    for (const video of document.querySelectorAll('#world video, #index-page video')) video.pause();
     this.nodes.clear();
+    this.bounds = null;
+    this.indexActive = pageMode(this.page) === 'index' && !this.localEditor;
+    this.camera.setEnabled(!this.indexActive);
+    this.viewport.hidden = this.indexActive;
+    document.querySelector('#index-page').hidden = !this.indexActive;
+    document.querySelector('#reset-view').hidden = this.indexActive || this.localEditor;
+    document.body.classList.toggle('index-mode', this.indexActive);
+    this.boundsObserver?.disconnect();
+    document.querySelector('#index-page').replaceChildren();
+    if (this.indexActive) { this.world.replaceChildren(); renderIndex(this, fonts); window.scrollTo(0, 0); return; }
     this.world.replaceChildren(...this.page.elements.map(element => this.makeObject(element)));
     this.updateFocusControls();
     if (this.boundsObserver) {
@@ -100,10 +116,18 @@ export class Space {
     }
   }
   invalidateBounds() {
-    if (!this.boundsObserver) return;
+    if (!this.boundsObserver || this.indexActive) return;
     this.bounds = null; // Never wrap using stale geometry while layout settles.
     cancelAnimationFrame(this.boundsFrame);
-    this.boundsFrame = requestAnimationFrame(() => { this.bounds = this.measureBounds(); });
+    this.boundsFrame = requestAnimationFrame(() => {
+      if (this.indexActive) return;
+      this.bounds = this.measureBounds();
+      if (this.openingPending) this.camera.set(openingCamera(this.page, this.camera.size, this.bounds));
+    });
+  }
+  resetView() {
+    this.openingPending = !this.page.camera;
+    if (!this.indexActive) this.camera.set(openingCamera(this.page, this.camera.size, this.bounds));
   }
   measureBounds() {
     if (!this.page.elements.length) return null;
@@ -232,7 +256,7 @@ export class Space {
     const focused = this.world.contains(active) && active.matches(':focus-visible') ? active.closest('.object') : null;
     const node = this.hoveredAsset?.isConnected ? this.hoveredAsset : focused;
     const element = !this.editing && this.page.elements.find(e => e.id === node?.dataset.id);
-    if (!element || !canInvert(element)) { delete this.viewport.dataset.feedback; return; }
+    if (this.indexActive || !element || !canInvert(element)) { delete this.viewport.dataset.feedback; return; }
     for (const key of ['x', 'y', 'width', 'height']) this.viewport.style.setProperty(`--asset-${key}`, element[key]);
     this.viewport.dataset.feedback = element.id;
   }
@@ -292,6 +316,9 @@ export const ready = new Promise(resolve => {
         if (app) app.invalid = true;
         app?.beforePageChange?.();
         document.querySelector('#viewport').hidden = true;
+        document.querySelector('#index-page').hidden = true;
+        document.querySelector('#reset-view').hidden = true;
+        app?.camera.setEnabled(false);
         for (const id of ['editor-tools', 'properties']) { const node = document.getElementById(id); if (node) node.hidden = true; }
         trail.setRoute([], pages); notice.replaceChildren(document.createTextNode(route.error + ' ')); notice.hidden = false;
         if (route.migration?.professional) {
@@ -311,7 +338,7 @@ export const ready = new Promise(resolve => {
       if (!app) { app = new Space(page, response.headers.get('ETag'), trail); resolve(app); }
       else {
         app.dialog.close(); app.page = page; app.revision = response.headers.get('ETag');
-        app.hoveredAsset = null; app.render(); app.camera.set(page.camera); app.updateAssetFeedback();
+        app.hoveredAsset = null; app.render(); app.resetView(); app.updateAssetFeedback();
         app.afterPageChange?.();
       }
       app.invalid = false; document.documentElement.dataset.slug = page.slug;

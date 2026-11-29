@@ -52,3 +52,10 @@ body.editing .selected > .file-grip { display: block; position: absolute; left: 
 #file-import-menu { z-index: 4; top: auto; max-width: min(360px, calc(100vw - 16px)); }
 #import-name, #import-error { display: block; overflow-wrap: anywhere; }
 #import-error { color: #a33a32; }
+#index-settings { max-width: 680px; }
+#index-settings p { margin: 8px 0; }
+.index-setting { display: grid; gap: 5px; margin-top: 10px; }
+.index-setting select, .index-setting textarea { width: 100%; max-width: 100%; font: inherit; background: white; color: inherit; }
+.index-setting textarea { min-height: 50px; border: 1px solid #aaa; }
+#index-review { margin-top: 10px; }
+#editor-tools:has(#index-settings:not([hidden])) { max-height: 70dvh; overflow: auto; }

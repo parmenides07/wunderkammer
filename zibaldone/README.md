@@ -1,8 +1,9 @@
 # Zibaldone — spatial authoring and static publishing
 
 Zibaldone (formerly Space) is an independent vanilla HTML/CSS/JavaScript editor
-inside the Wunderkammer portfolio repository. Each page is an infinite white world
-with DOM text, images, files, links, and SVG polylines. The public viewer has no
+inside the Wunderkammer portfolio repository. Pages default to an infinite white canvas
+with DOM text, images, files, links, and SVG polylines. An optional Index mode
+presents the same elements as a responsive HTML document. The public viewer has no
 runtime npm dependencies. Document parsers run only in Node during local authoring
 and builds. The original native Zion application stays in the separate backup checkout.
 
@@ -65,7 +66,8 @@ other canvases have stable IDs used in `/personal/#/slug` hash trails.
 | Move on touch | Tap to select, then drag; a second finger cancels a pending move |
 | Save entry view | **Set starting view** (saved immediately) |
 | Save composition | Automatic; **Save now** or Ctrl/Cmd+S flushes/retries |
-| Publish | Choose **Content only** or **All changes (code + content)**, then **Publish** |
+| Page presentation | **Page mode → Canvas / Index**; **Preview** opens the public presentation |
+| Publish | **Publish** saves and publishes content only; application code is committed separately |
 
 A click in an overlap selects the topmost object. Higher Z renders above lower Z;
 equal Z preserves JSON order, with later elements on top. Selection never raises
@@ -88,6 +90,44 @@ reuses image files. Repeated paste adds one extra grid unit of offset each time.
 The clipboard supports other local canvases; a localStorage copy (with in-memory
 fallback) is used if no system clipboard text is available. Ordinary text on the
 system clipboard is never interpreted as objects. Viewer copying is untouched.
+
+## Canvas and responsive index pages
+
+Every existing page defaults to **Canvas**. In the editor, choose **Page mode →
+Index** to present it as a conventional HTML page. The initial mapping suggests
+its largest unlinked text as the heading, another text as the introduction,
+text links in top-to-bottom/left-to-right order, and its largest image as the
+featured image. Review these choices in the same **Edit** panel.
+
+- Choose existing objects for **Heading**, **Introduction**, and **Featured image**.
+  Edit heading/intro text there, or create them with the adjacent New controls.
+- Edit link labels and destinations directly. **Up / Down** sets their order;
+  **New navigation link** or **Choose an existing link** adds one. **Remove from
+  index** hides that link from this presentation without deleting the object.
+- **Upload image** uses the existing upload flow. Choose the uploaded image in
+  **Featured image**. File-backed images are available too.
+- **Other elements** lists all unmapped material. It appears below the main index
+  by default; **Hide from index / Restore** makes omissions explicit.
+
+All roles reference existing element IDs. Text edits update the original object;
+mode changes, link ordering and visibility choices never rewrite its coordinates,
+dimensions, fonts, sources or starting camera. Switch back to **Canvas** to recover
+its spatial arrangement. Mapping edits autosave and support undo/redo.
+
+The local editor retains its spatial workspace and normal object controls in both
+modes. Wait for **Saved**, then use **Preview** to see the responsive page; resize
+that window to check mobile layout. A wide index has copy and links on the left
+and an optional image on the right. At 640px and below the image follows the links.
+Text wraps, images keep their proportions, and browser scrolling and zoom work
+natively. No camera controls or Reset View appear on an index page. Hash links,
+breadcrumbs, refresh and browser history work across both modes.
+
+JSON adds optional `mode` and `index` fields; old pages need no migration:
+
+```json
+"mode": "index",
+"index": { "heading": "title-id", "intro": "intro-id", "links": ["art-link", "notes-link"], "image": "photo-id", "hidden": [] }
+```
 
 ## Importing real files
 
@@ -235,30 +275,31 @@ mouse zoom. A pan stays a pan through its momentum tail. Use **Input → Mouse**
 **Trackpad** to override detection; this local preference also applies to viewing.
 Ctrl+scroll still zooms on desktop. Zoom remains centered on the pointer.
 
-Mobile exposes a smaller portion of the same world; nothing stacks or rearranges.
+On canvas pages, mobile exposes a smaller portion of the same world; nothing stacks or rearranges.
 Pinching zooms the canvas within the existing limits; lifting one finger resumes
 panning without a jump. Native scrolling/zooming is suppressed only on the canvas.
 Other UI retains normal browser gestures, with no viewport scaling restriction.
 
-Viewer panning currently experiments with **adaptive directional wrapping**.
-After an ordinary pan leaves the view completely blank, the next movement chooses
-an approach on the opposite side of the viewport-expanded composition bounds.
-The angle is continuous, not a choice between neighboring tiles. Turning while
-blank changes this approach without restarting its remaining travel distance.
-Sub-pixel direction noise is accumulated in half-pixel samples; movement distance
-is still consumed. As soon as the viewport could intersect the measured content,
-placement locks and normal panning resumes. These conservative bounds can lock a
-little before actual ink appears, keeping overflow and visual effects safe.
-There is exactly one DOM composition; nothing rotates or mirrors. Initial
-clearance is **2 screen pixels** beyond the visual bounds, independent of zoom.
-Bounds include overflowing text, line strokes/arrowheads, shadows and hover
-extents; layout/font/image changes refresh the cache, not each camera frame.
-Zoom, pinch, resizing, navigation and saved entry views never trigger wrapping.
-The editor and empty canvases retain unrestricted panning. No JSON fields change.
-For an easy internal revert, set `WRAP_MODE` in `client/camera.js` to
-`'reflection'` or `'translation'`; both previous algorithms remain intact and
-tested. `WRAP_CLEARANCE_PX` controls clearance (the original translation version
-used `32`). These are internal experiment constants, with no new public controls.
+Canvas coordinates are now stable: **automatic wrapping is disabled** in both
+the viewer and editor. Panning away from the composition leaves it behind.
+The adaptive, point-reflection and translation algorithms remain in
+`client/camera.js` for experiments, selected by `WRAP_MODE`; its default is `'off'`.
+
+**Reset View**, a small text control at the viewer's bottom-right, restores the
+page's saved opening camera and zoom. It is hidden in focus mode and on index
+pages. Missing `camera` data uses measured content bounds: a modest composition
+fits at a readable zoom; a very spread-out composition opens at its first object
+at zoom 1 rather than making all text tiny. Font/image layout can refine this
+initial automatic view until the visitor moves. No saved camera is rewritten.
+Use **Set starting view** in the editor for deliberate placement.
+
+Trackpad pinch reported by the browser as Ctrl+wheel uses
+`TRACKPAD_PINCH_SENSITIVITY = 0.003`, twice the previous `0.0015`. Ordinary mouse
+wheel zoom keeps `WHEEL_ZOOM_SENSITIVITY = 0.0015`. Both constants are near the top
+of `client/camera.js`; tune the former and rebuild to adjust desktop pinch alone.
+Scaling remains `exp(-deltaY * sensitivity)`, pointer-anchored, clamped to 0.08–8,
+without smoothing. Mobile two-finger distance scaling is unchanged. Index pages
+never intercept wheel or pinch events.
 
 ## Navigation trail
 
@@ -425,27 +466,16 @@ With the one-time Git setup below complete, click **Publish** in
 the current canvas through the normal save endpoint. A failed save or upload
 stops publishing. Finish or cancel any unfinished line first.
 
-The small selector next to **Publish** chooses what to publish. Your choice is
-remembered in this browser; the initial choice is **Content only**.
+The button publishes **content only**: it validates sources, builds the personal
+subtree, and commits additions, modifications and deletions within
+`zibaldone/pages/`, `zibaldone/assets/` and required generated `personal/` output
+with the message `content.`. It does not publish arbitrary application or
+professional-site changes. The local HTTP endpoint rejects an all-changes scope.
 
-- **Content only** validates content and builds the personal subtree, then commits
-  additions, modifications and deletions within `zibaldone/pages/`,
-  `zibaldone/assets/` and generated `personal/` with the message `content.`.
-  Uncommitted application code and unrelated staged files still block this mode.
-- **All changes (code + content)** saves the canvas and uploads, runs the root
-  `build.js` in a fresh Node process (the same build as `npm run build`), then
-  commits **all non-ignored repository changes**, including application code,
-  professional-site changes, README edits, new files, deletions and previously
-  staged work, with the message `Publish site changes`. Generated output is
-  rebuilt from its sources. Existing unpushed commits are included in the push.
-  The working-tree version of a partially staged file is used. You do not need
-  a terminal commit before using this mode, including for changes to Publish itself.
-
-Both modes push to the configured upstream branch and include other canvases
-already saved to disk; wait for **Saved** in other editing tabs first. Ignored
-files stay local. Downloaded `zibaldone/*-WOFF2.zip` archives are ignored; installed
-fonts and licenses in `zibaldone/assets/` are included. Restart `npm run dev` after
-changing local server code, then reload the editor to use the updated controls.
+It pushes to the configured upstream branch and includes other canvases already
+saved to disk; wait for **Saved** in other editing tabs first. Ignored files stay
+local. Downloaded font archives are ignored; installed fonts and licenses in
+`zibaldone/assets/` are included. Restart `npm run dev` after changing server code.
 
 The button is disabled during the operation and the status shows **Saving…**,
 **Building…**, **Committing…**, and **Pushing…**, followed by the result and abbreviated commit.
@@ -454,10 +484,11 @@ push, **not** that GitHub Pages finished deploying. For a GitHub remote, **Check
 deployment ↗** opens the repository's Actions runs. The existing branch Pages deployment then rebuilds
 the site from the pushed output; check its result there.
 
-- No changes in the selected scope and no unpushed commits: **Nothing new to
+- No content changes and no eligible unpushed commits: **Nothing new to
   publish**; no empty commit is created.
-- Unrelated staged files or uncommitted code block **Content only**. Choose
-  **All changes** to include them, or handle them separately in a terminal.
+- Unrelated staged files or uncommitted application code block publication.
+  Review, test, build, commit and push application changes separately in a terminal.
+  Do not use `git add .` when unrelated work is present.
 - A failed save, upload or build stops before committing or pushing. Build
   details appear in the local server terminal; fix the error and retry.
 - Remote changes/divergence: publishing stops. Fetch and reconcile in a terminal;
@@ -504,8 +535,8 @@ and generated `personal/` output. Push that setup once from a terminal with `git
 any first-time authentication. Use the configured Pages publishing branch (`master` in this checkout). Publish requires one push destination and an existing upstream
 branch; it does not publish an initial application/code commit for you.
 
-After that setup, content and application changes can both use **Publish**, with
-the appropriate scope selected. All Git execution is
+After that setup, content changes can use **Publish**. Application changes still
+require a separately reviewed code commit and push. All Git execution is
 inside the loopback development server, protected by the same Host, Origin, and
 per-server editor token checks as saving. The public website has no publishing API.
 
@@ -521,7 +552,7 @@ output. Source JSON, images, and the Markdown archive are never rewritten.
 
 Only viewer HTML/CSS/JS, adapted page JSON, a label/legacy-route catalog, assets,
 safe downloads and sanitized document HTML are generated. `editor.js`,
-`file-editor.js`, `editor.css`, history/clipboard modules, document parsers,
+`file-editor.js`, `index-editor.js`, `editor.css`, history/clipboard modules, document parsers,
 `server.mjs`, `publish.mjs`, tokens and authoring APIs are absent. The containing
 repository's `_config.yml` excludes this entire source directory from branch
 Pages; keep Jekyll enabled and do not add `.nojekyll`.
@@ -532,11 +563,11 @@ Verify GitHub **Settings → Pages → Deploy from a branch → master → / (ro
 without changing the existing domain. The professional and personal outputs are
 published together by that one deployment.
 
-Review, commit, and push the initial integration once manually. Thereafter,
-**Publish → All changes** builds and publishes application code together with
-saved content. **Content only** retains its restrictions on unpublished code and
-independently edited generated files. Both modes stop on conflicts or remote
-divergence and never pull, merge, rebase or force-push automatically.
+Review, commit, and push application changes manually after `npm run test:all`,
+browser checks and `npm run build:personal`. Include the corresponding generated
+`personal/` runtime. The editor's **Publish** remains content-only and stops on
+unpublished code, unrelated staged work, conflicts or remote divergence. It never
+pulls, merges, rebases or force-pushes automatically.
 
 To preview static output without editor capability, use a static server from the
 repository root and open `/personal/#/home`. A generic static server exposes source
@@ -547,7 +578,9 @@ Use `npm run dev` for the secure local editor and normal preview of both sites.
 
 - `client/model.js`: schema, defaults, grid/camera math, polyline geometry.
 - `client/main.js`: shared DOM/SVG renderer and focus view.
-- `client/camera.js`: existing desktop/touch input and transforms.
+- `client/camera.js`: desktop/touch input, sensitivity constants and retained wrapping experiments.
+- `client/index-layout.js`, `index-view.js`: shared ID mapping and native responsive renderer.
+- `client/index-editor.js`: development-only mapping and link controls.
 - `client/routes.js`, `trail.js`: central hash builder/parser, breadcrumb anchors and guarded history traversal.
 - `client/editor.js`, `editor.css`: local authoring controls and selection.
 - `client/files.js`: small shared file policy; `file-editor.js`: local import menu/uploads;
@@ -558,7 +591,7 @@ Use `npm run dev` for the secure local editor and normal preview of both sites.
   both development-only. No full-page snapshot occurs during pointer movement.
 - `client/autosave.js`: development-only debouncing, serialized writes and bounded retries.
 - `server.mjs`: loopback routes, safe saves, image uploads, authenticated publish progress.
-- `publish.mjs`: development-only content/all-repository builds and staging, commit/push, upstream checks and publish lock.
+- `publish.mjs`: development-only Git/build safeguards; the editor/API exposes content-only publishing.
 - `template.mjs`, `build.mjs`: minimal HTML and static output allowlist.
 
 ```sh
@@ -597,3 +630,9 @@ File tests cover transformed drop placement, mode/source changes, real fonts,
 documents/lists/tables/code, sanitization, unsafe paths/types, exact-byte downloads,
 history/clipboard, GIF/video, document scrolling/focus/touch, pending conversions,
 content publishing and static output under both deployment bases.
+
+Index tests cover defaults, reversible mapping, link/image editing and ordering,
+autosave, native desktop/mobile scrolling, route history and static subpaths,
+editor isolation, stable camera coordinates, saved/automatic Reset View and
+pointer-anchored pinch sensitivity at zoom limits. Previous pure wrapping
+algorithms remain unit-tested even though runtime wrapping is disabled.

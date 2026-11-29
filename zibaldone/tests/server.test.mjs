@@ -68,7 +68,7 @@ test('static output has real routes and excludes editor, server, and write APIs'
   const html = await readFile(path.join(output, 'index.html'), 'utf8');
   assert.match(html, /data-slug="home"/);
   assert.doesNotMatch(html, /editor|token|_space\/api/);
-  assert.deepEqual((await readdir(path.join(output, 'client'))).sort(), ['camera.js', 'file-view.js', 'files.js', 'main.js', 'model.js', 'routes.js', 'style.css', 'trail.js']);
+  assert.deepEqual((await readdir(path.join(output, 'client'))).sort(), ['camera.js', 'file-view.js', 'files.js', 'index-layout.js', 'index-view.js', 'main.js', 'model.js', 'routes.js', 'style.css', 'trail.js']);
   assert.deepEqual(await readFile(path.join(output, 'assets/Zenbones-Mono-Regular.woff2')),
     await readFile(path.join(source, 'assets/Zenbones-Mono-Regular.woff2')));
   assert.match(await readFile(path.join(output, 'assets/Zenbones-Mono-LICENSE.md'), 'utf8'), /SIL Open Font License/);

@@ -84,6 +84,7 @@ async function loadDocument(content, element, app) {
           event.preventDefault(); event.stopPropagation();
           const destination = [...content.querySelectorAll('[id]')].find(n => n.id === prefix + target);
           if (destination) {
+            if (content.closest('#index-page')) { destination.scrollIntoView({ block: 'start' }); return; }
             const scroller = content.closest('#focus-view') || content;
             const scale = scroller === content ? app.camera.value.zoom : 1;
             scroller.scrollTop += (destination.getBoundingClientRect().top - scroller.getBoundingClientRect().top) / scale;

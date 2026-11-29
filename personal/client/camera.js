@@ -2,9 +2,11 @@ import { GRID, screenToWorld, zoomAt } from './model.js';
 
 export const isTyping = target => !!target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 
-// Internal experiment switch: 'adaptive', 'reflection', or 'translation'.
+// Internal experiment switch: 'off', 'adaptive', 'reflection', or 'translation'.
 // The previous algorithms remain below; none transforms authored content.
-export const WRAP_MODE = 'adaptive';
+export const WRAP_MODE = 'off';
+export const WHEEL_ZOOM_SENSITIVITY = 0.0015;
+export const TRACKPAD_PINCH_SENSITIVITY = 0.003;
 export const WRAP_CLEARANCE_PX = 2;
 const DIRECTION_SAMPLE_PX = 0.5;
 
@@ -168,7 +170,7 @@ export class Camera {
       }
     }, true);
     window.addEventListener('keydown', e => {
-      if (e.code === 'Space' && !isTyping(e.target) && !e.target.closest('button, summary, #breadcrumbs, video') && !document.querySelector('dialog[open]')) {
+      if (this.enabled !== false && e.code === 'Space' && !isTyping(e.target) && !e.target.closest('button, summary, #breadcrumbs, video') && !document.querySelector('dialog[open]')) {
         e.preventDefault();
         this.space = true;
         viewport.classList.add('pan-ready');
@@ -195,9 +197,16 @@ export class Camera {
   }
   toWorld(point) { return screenToWorld(point, this.value, this.size); }
   releaseSpace() { this.space = false; this.viewport.classList.remove('pan-ready'); }
+  setEnabled(value) {
+    this.enabled = value;
+    if (!value) { this.releaseSpace(); this.gesture?.cancel?.(); this.gesture = null; this.pointers.clear(); this.pinch = this.wrapState = null; this.multiTouch = false; }
+  }
   set(value, wrapState = null) { this.wrapState = wrapState; this.value = { ...value }; this.draw(); }
   pan(dx, dy) {
+    if (this.enabled === false) return;
+    this.onInput?.();
     const next = { ...this.value, x: this.value.x + dx, y: this.value.y + dy }, bounds = this.panBounds?.();
+    if (WRAP_MODE === 'off') { this.set(next); return; }
     if (WRAP_MODE === 'adaptive') {
       const result = adaptivePan(this.value, next, bounds, this.size, this.wrapState);
       this.set(result.camera, result.state);
@@ -215,6 +224,7 @@ export class Camera {
     this.onChange?.(this.value);
   }
   wheel(e) {
+    if (this.enabled === false) return;
     if (isTyping(e.target) || this.pointers.size || (!e.deltaX && !e.deltaY)) return;
     // Keep browser accessibility zoom available via Ctrl+wheel on mobile;
     // touch pinches use pointer positions, while desktop wheel handling is unchanged.
@@ -226,7 +236,11 @@ export class Camera {
     const dx = e.deltaX * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.size.width : 1);
     const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.size.height : 1);
     if (action === 'pan') this.pan(dx / (GRID * this.value.zoom), dy / (GRID * this.value.zoom));
-    else this.set(zoomAt(this.value, this.point(e), this.size, this.value.zoom * Math.exp(-dy * 0.0015)));
+    else {
+      this.onInput?.();
+      const sensitivity = e.ctrlKey ? TRACKPAD_PINCH_SENSITIVITY : WHEEL_ZOOM_SENSITIVITY;
+      this.set(zoomAt(this.value, this.point(e), this.size, this.value.zoom * Math.exp(-dy * sensitivity)));
+    }
   }
   setWheelMode(mode) {
     if (!['auto', 'mouse', 'trackpad'].includes(mode)) return;
@@ -235,6 +249,7 @@ export class Camera {
     try { localStorage.setItem('space-wheel-mode', mode); } catch { /* Session-only fallback. */ }
   }
   down(e) {
+    if (this.enabled === false) return;
     if (e.button !== 0 && e.button !== 1) return;
     if (!this.space && e.button !== 1 && e.target.closest('[data-reading]')) return;
     if (!this.pointers.size) this.suppressUntil = 0;
@@ -269,11 +284,13 @@ export class Camera {
   }
   startPinch() { this.pinch = { ...this.touchPair(), camera: { ...this.value } }; }
   move(e) {
+    if (this.enabled === false) return;
     if (!this.pointers.has(e.pointerId)) return;
     const point = this.point(e);
     this.pointers.set(e.pointerId, point);
     if (this.multiTouch) {
       if (this.pinch) {
+        this.onInput?.();
         const { midpoint, distance } = this.touchPair(), start = this.pinch;
         // Zoom at the original midpoint, then translate that anchor with the
         // fingers. Deriving from the gesture start avoids accumulating drift.

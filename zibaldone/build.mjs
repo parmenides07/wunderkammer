@@ -8,7 +8,7 @@ import { pageHTML } from './template.mjs';
 import { readAsset, prepareFile, fileReferences } from './files.mjs';
 import { directFile } from './client/files.js';
 const root = path.dirname(fileURLToPath(import.meta.url));
-export const publicFiles = ['model.js', 'files.js', 'file-view.js', 'routes.js', 'camera.js', 'main.js', 'style.css', 'trail.js'];
+export const publicFiles = ['model.js', 'files.js', 'file-view.js', 'index-layout.js', 'index-view.js', 'routes.js', 'camera.js', 'main.js', 'style.css', 'trail.js'];
 export async function readContent(source = root, basePath = '/personal/', validateReferences = true) {
   const pages = [];
   for (const name of (await readdir(path.join(source, 'pages'))).filter(n => n.endsWith('.json')).sort())

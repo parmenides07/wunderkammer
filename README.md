@@ -45,6 +45,21 @@ layout, and autosave/Publish wait for imports. See the [file authoring guide](zi
 for supported formats, limits, source storage and document controls. Existing
 canvases and the professional website are unchanged.
 
+## Index and canvas pages
+
+Choose **Page mode → Index** in the local editor for a responsive HTML index.
+Select existing heading, introduction, ordered text links and a featured image;
+review extra material rather than discarding it. Wait for **Saved**, then open
+**Preview**. Desktop shows two columns when an image is present; mobile stacks
+copy/links above the image and scrolls normally. **Canvas** restores the untouched
+spatial arrangement. Existing pages stay Canvas until you change them.
+
+Canvas wrapping is disabled. **Reset View** at the viewer's bottom-right restores
+the saved opening view. Desktop Ctrl-wheel trackpad pinch now uses twice its old
+sensitivity; mouse-wheel and mobile pinch behavior are unchanged. See the
+[authoring guide](zibaldone/README.md#canvas-and-responsive-index-pages) for mapping,
+preview and camera settings. Publish remains content-only.
+
 ## Hash trails
 
 `/personal/` normalizes to `#/home`. Each hash component is a globally unique

@@ -1,4 +1,5 @@
 import { routeURL } from './routes.js';
+import { validateIndex } from './index-layout.js';
 import { importedPath, safeFilename, extension, renderable, fileKind } from './files.js';
 export const GRID = 24;
 export const MIN_ZOOM = 0.08;
@@ -109,7 +110,7 @@ export function validatePage(page, expectedSlug = page?.slug) {
     fail('Use a slug of lowercase letters, numbers, and single hyphens (maximum 80 characters).');
   if (['assets', 'client', 'pages'].includes(page.slug)) fail('That slug is reserved.');
   const c = page.camera;
-  if (!c || !finite(c.x) || !finite(c.y) || !finite(c.zoom) || c.zoom < MIN_ZOOM || c.zoom > MAX_ZOOM)
+  if (c !== undefined && (!c || !finite(c.x) || !finite(c.y) || !finite(c.zoom) || c.zoom < MIN_ZOOM || c.zoom > MAX_ZOOM))
     fail('Camera needs finite x/y coordinates and a zoom between 0.08 and 8.');
   if (!Array.isArray(page.elements) || page.elements.length > 2000) fail('A page supports up to 2000 objects.');
   const ids = new Set();
@@ -160,5 +161,21 @@ export function validatePage(page, expectedSlug = page?.slug) {
       if (e.lockAspect !== undefined && typeof e.lockAspect !== 'boolean') fail('lockAspect must be boolean.');
     }
   }
+  validateIndex(page);
   return page;
+}
+
+export function openingCamera(page, size, measured) {
+  if (page.camera) return { ...page.camera };
+  if (!page.elements.length) return { x: 0, y: 0, zoom: 1 };
+  const boxes = page.elements.map(elementBounds);
+  const b = measured || { minX: Math.min(...boxes.map(b => b.x)), minY: Math.min(...boxes.map(b => b.y)),
+    maxX: Math.max(...boxes.map(b => b.x + b.width)), maxY: Math.max(...boxes.map(b => b.y + b.height)) };
+  const fit = Math.min(1, Math.max(1, size.width - 64) / (Math.max(1, b.maxX - b.minX) * GRID), Math.max(1, size.height - 64) / (Math.max(1, b.maxY - b.minY) * GRID));
+  if (fit >= .65) return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2, zoom: fit };
+  // A vast or scattered composition opens on actual material at a readable
+  // scale, rather than fitting all its empty space into a tiny overview.
+  const first = page.elements.find(e => e.type !== 'line') || page.elements[0], box = elementBounds(first);
+  return { x: box.x + Math.min(box.width / 2, size.width / (2 * GRID)),
+    y: box.y + Math.min(box.height / 2, size.height / (2 * GRID)), zoom: 1 };
 }

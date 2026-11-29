@@ -7,6 +7,7 @@ import { History } from './history.js';
 import { Autosave } from './autosave.js';
 import { encodeClipboard, decodeClipboard, cloneElements } from './clipboard.js';
 import { fileImporter } from './file-editor.js';
+import { mountIndexEditor } from './index-editor.js';
 import { fileKind, isMedia, renderable, downloadPath, downloadName } from './files.js';
 
 const app = await ready;
@@ -27,7 +28,7 @@ function startEditor(app, token) {
         <button id="add-file">File</button>
         <button id="add-line">Line</button>
         <button id="set-camera">Set starting view</button>
-        <select id="publish-scope" aria-label="Publish scope" title="All changes includes code, content, staged files and other non-ignored changes across the whole repository."><option value="content">Content only</option><option value="all">All changes (code + content)</option></select>
+        <label>Page mode <select id="page-mode"><option value="canvas">Canvas</option><option value="index">Index</option></select></label>
         <button id="publish-page">Publish</button>
         <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
         <a id="preview" target="_blank" rel="noopener">Preview ↗</a>
@@ -121,10 +122,7 @@ function startEditor(app, token) {
     </dialog>`);
 
   const $ = id => document.getElementById(id);
-  try { if (localStorage.getItem('zibaldone-publish-scope') === 'all') $('publish-scope').value = 'all'; } catch {}
-  $('publish-scope').onchange = () => {
-    try { localStorage.setItem('zibaldone-publish-scope', $('publish-scope').value); } catch {}
-  };
+  const indexSettings = document.createElement('div'); indexSettings.id = 'index-settings'; indexSettings.hidden = true; $('editor-tools').append(indexSettings);
   let history = new History(app.page);
   let navigating = false;
   let selection = new Set();
@@ -132,7 +130,7 @@ function startEditor(app, token) {
   let drawing = null;
   let editing = null;
   let dirty = false;
-  let autosave, leaveTask, importer, uploadError = null;
+  let autosave, leaveTask, importer, indexEditor, uploadError = null;
   let publishing = false;
   const pendingImages = new Set();
   let uploads = 0;
@@ -144,7 +142,7 @@ function startEditor(app, token) {
     $('redo').disabled = history.index === history.states.length - 1;
     rememberDraft();
   };
-  const changed = (immediate = false) => { history.commit(app.page); syncDirty(); autosave?.changed(immediate); };
+  const changed = (immediate = false) => { history.commit(app.page); syncDirty(); autosave?.changed(immediate); indexEditor?.refresh(); };
   const selectedElements = () => app.page.elements.filter(e => selection.has(e.id));
   const element = () => app.page.elements.find(e => e.id === selected);
   const checkOverflow = () => {
@@ -160,7 +158,7 @@ function startEditor(app, token) {
     endText();
     if (drawing?.points.length && !confirm('Discard the unfinished line and leave this canvas?')) return false;
     cancelLine(); app.camera.gesture?.cancel?.(); app.camera.gesture = null;
-    const controls = [app.viewport, $('properties'), ...$('editor-tools').querySelectorAll('.tool-row')];
+    const controls = [app.viewport, $('properties'), $('index-settings'), ...$('editor-tools').querySelectorAll('.tool-row')];
     controls.forEach(node => { node.inert = true; });
     leaveTask = save().finally(() => {
       controls.forEach(node => { node.inert = false; }); leaveTask = null;
@@ -170,7 +168,7 @@ function startEditor(app, token) {
   app.trail.setGuard(prepareLeave);
   app.routePending = value => {
     navigating = value;
-    for (const node of [app.viewport, $('properties'), ...$('editor-tools').querySelectorAll('.tool-row')]) node.inert = value;
+    for (const node of [app.viewport, $('properties'), $('index-settings'), ...$('editor-tools').querySelectorAll('.tool-row')]) node.inert = value;
   };
   app.beforePageChange = () => {
     importer?.close();
@@ -185,6 +183,7 @@ function startEditor(app, token) {
     $('download-draft').hidden = true; $('deployment-link').hidden = true;
     startAutosave(); recoverDraft();
     decorateSelection(); syncDirty(); requestAnimationFrame(checkOverflow);
+    indexEditor?.refresh(true);
   };
   const api = async (url, options = {}) => {
     const response = await fetch(url, { ...options, headers: { 'X-Zibaldone-Token': token, ...options.headers } });
@@ -310,7 +309,7 @@ function startEditor(app, token) {
       handle.style.top = `${(point[1] - box.y) * GRID}px`;
     }
   }
-  function redraw() { endText(); app.render(); setSelection([...selection], selected); requestAnimationFrame(checkOverflow); }
+  function redraw() { endText(); app.render(); setSelection([...selection], selected); requestAnimationFrame(checkOverflow); indexEditor?.refresh(true); }
   function editText() {
     const e = element();
     if (!e || e.type !== 'text') return;
@@ -620,7 +619,7 @@ function startEditor(app, token) {
     $('save-page').disabled = true; $('deployment-link').hidden = true;
     // Freeze the authored snapshot while pending uploads/save/Git settle. The
     // status remains outside the inert control rows and available to readers.
-    const controls = [app.viewport, $('properties'), ...$('editor-tools').querySelectorAll('.tool-row')];
+    const controls = [app.viewport, $('properties'), $('index-settings'), ...$('editor-tools').querySelectorAll('.tool-row')];
     controls.forEach(node => { node.inert = true; });
     status('Saving...');
     try {
@@ -629,7 +628,7 @@ function startEditor(app, token) {
       status('Committing…');
       const response = await fetch('/_zibaldone/api/publish', { method: 'POST',
         headers: { 'X-Zibaldone-Token': token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope: $('publish-scope').value }) });
+        body: JSON.stringify({ scope: 'content' }) });
       if (!response.ok) throw new Error((await response.json()).error || 'Local publishing request failed.');
       const reader = response.body.getReader(), decoder = new TextDecoder();
       let buffer = '', finished = false;
@@ -854,4 +853,15 @@ function startEditor(app, token) {
   });
   $('add-file').onclick = () => { endText(); cancelLine(); importer.open(); };
   $('replace-source').onclick = () => importer.replace();
+  indexEditor = mountIndexEditor({ app, report,
+    change(operation) {
+      endText(); cancelLine();
+      const before = structuredClone(app.page);
+      try { operation(); validatePage(app.page); }
+      catch (error) { app.page = before; redraw(); throw error; }
+      redraw(); changed(true);
+    },
+    textInput(e, value) { e.text = value; app.nodes.get(e.id).querySelector('.content').textContent = value; syncDirty(); autosave.changed(); checkOverflow(); },
+    textEnd() { changed(true); },
+  });
 }

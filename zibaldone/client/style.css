@@ -140,3 +140,23 @@ body:has(#focus-view[open]) #breadcrumbs { visibility: hidden; }
 #focus-content video { display: block; max-width: 100%; max-height: calc(100dvh - 140px); margin: auto; }
 .file-download { display: block; font-size: 12px; margin-top: 24px; }
 .file-grip { display: none; }
+
+#reset-view { position: fixed; bottom: 12px; right: 12px; padding: 8px; min-height: 36px; border: 0; background: #fff; font-size: 12px; }
+body:has(#focus-view[open]) #reset-view { visibility: hidden; }
+body.index-mode { height: auto; min-height: 100%; overflow: auto; }
+#index-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; padding: calc(var(--trail-height) + 3rem) clamp(20px, 5vw, 80px) 4rem; max-width: 1200px; }
+#index-page.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+#index-page > *, #index-page article { min-width: 0; overflow-wrap: anywhere; }
+#index-page h1 { font-weight: normal; margin: 0 0 1.5rem; white-space: pre-wrap; }
+#index-page p { margin: 0 0 1.5rem; white-space: pre-wrap; }
+#index-page nav ol { list-style: none; margin: 0; padding: 0; }
+#index-page nav li { margin: 0 0 .6rem; white-space: pre-wrap; }
+#index-page img, #index-page video { display: block; width: auto; height: auto; max-width: 100%; max-height: none; object-fit: contain; }
+#index-page .index-extras { grid-column: 1 / -1; display: grid; gap: 2rem; }
+#index-page .content { min-height: 0; height: auto; }
+#index-page .document { overflow: visible; }
+#index-page .document table { display: block; max-width: 100%; overflow-x: auto; }
+#index-page .line-drawing { max-width: 100%; width: min(100%, 700px); height: auto; overflow: visible; }
+#index-page a:focus-visible { color: #a33a32; }
+@media (hover: hover) { #index-page a:hover { color: #a33a32; } }
+@media (max-width: 640px) { #index-page.has-image { grid-template-columns: minmax(0, 1fr); } }
