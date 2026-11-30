@@ -41,10 +41,14 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em;
 }
 @media (prefers-reduced-motion: reduce) { .text-object > a.content { transition: none !important; } }
 :focus-visible { outline: 1px solid #333; outline-offset: 4px; }
-#viewport { position: fixed; inset: var(--trail-height) 0 0; overflow: clip; touch-action: none; background: #fff; isolation: isolate; }
+#canvas-shell { position: fixed; inset: var(--trail-height) 0 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+#canvas-shell.has-views { grid-template-columns: minmax(0, 1fr) 180px; }
+#view-clip { position: absolute; inset: 0; }
+body:not(.editing) #view-clip { background: #fff; }
+#viewport { position: relative; min-width: 0; min-height: 0; overflow: clip; touch-action: none; background: #fff; isolation: isolate; }
 /* Blend above the transformed world so empty areas and overlapping objects
    share the same opaque backdrop. The camera already supplies these grid vars. */
-#viewport::after {
+#view-clip::after {
   content: ''; display: none; position: absolute; z-index: 1; pointer-events: none;
   left: calc(var(--grid-x) + var(--asset-x) * var(--grid-size));
   top: calc(var(--grid-y) + var(--asset-y) * var(--grid-size));
@@ -52,7 +56,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .2em;
   height: calc(var(--asset-height) * var(--grid-size));
   background: #fff; mix-blend-mode: difference;
 }
-body:not(.editing) #viewport[data-feedback]::after { display: block; }
+body:not(.editing) #viewport[data-feedback] #view-clip::after { display: block; }
 #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .object { position: absolute; margin: 0; line-height: 1.4; }
 .content { display: block; width: 100%; min-height: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -61,11 +65,6 @@ body:not(.editing) .content[role=button] { cursor: zoom-in; }
 body:not(.editing) .object[data-interactive=false] > .content { cursor: default; }
 .image-object .content { height: 100%; }
 .image-object img { display: block; width: 100%; height: 100%; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  body:not(.editing) .image-object[data-interactive=true] img { transition: transform 50ms ease-out; transform-origin: center; }
-  body:not(.editing) .image-object[data-interactive=true]:hover img,
-  body:not(.editing) .image-object[data-interactive=true]:has(:focus-visible) img { transform: scale(1.02); }
-}
 .line-object, .line-drawing { pointer-events: none; }
 .line-drawing { display: block; overflow: visible; }
 .line-hit { display: none; }
@@ -160,3 +159,18 @@ body.index-mode { height: auto; min-height: 100%; overflow: auto; }
 #index-page a:focus-visible { color: #a33a32; }
 @media (hover: hover) { #index-page a:hover { color: #a33a32; } }
 @media (max-width: 640px) { #index-page.has-image { grid-template-columns: minmax(0, 1fr); } }
+
+#view-navigation { padding: 20px 16px 60px; overflow: auto; font-size: 14px; }
+#view-navigation p { margin: 0 0 12px; }
+#view-navigation a { display: block; width: fit-content; max-width: 100%; padding: 6px 0; overflow-wrap: anywhere; }
+#view-navigation [aria-current] { color: #777; }
+#view-navigation a:focus-visible { color: #a33a32; }
+@media (hover: hover) { #view-navigation a:hover { color: #a33a32; } }
+body:has(#focus-view[open]) #view-navigation { visibility: hidden; }
+@media (max-width: 640px) {
+  #canvas-shell.has-views { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  #canvas-shell.has-views #viewport { grid-row: 2; }
+  #view-navigation { grid-row: 1; max-height: 30dvh; padding: 8px 16px; }
+  #view-navigation p { margin: 0 0 4px; }
+  #view-navigation a { display: inline-block; margin-right: 18px; padding: 8px 0; }
+}

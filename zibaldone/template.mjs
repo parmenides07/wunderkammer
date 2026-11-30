@@ -15,9 +15,12 @@ ${token ? `<meta name="zibaldone-editor-token" content="${token}"><link rel="sty
 </head>
 <body>
   <nav id="breadcrumbs" aria-label="Canvas trail"><ol></ol></nav>
+  <div id="canvas-shell">
   <main id="viewport" aria-label="Spatial page. Space and drag or trackpad scroll to pan; mouse wheel or Ctrl and scroll to zoom. On touch, drag to pan.">
-    <div id="world"></div>
+    <div id="view-clip"><div id="world"></div></div>
   </main>
+  <nav id="view-navigation" aria-label="Views" hidden></nav>
+  </div>
   <main id="index-page" hidden></main>
   <button id="reset-view" type="button" hidden>Reset View</button>
   <p id="notice" role="alert" hidden></p>

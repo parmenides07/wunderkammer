@@ -7,6 +7,7 @@ import { History } from './history.js';
 import { Autosave } from './autosave.js';
 import { encodeClipboard, decodeClipboard, cloneElements } from './clipboard.js';
 import { fileImporter } from './file-editor.js';
+import { mountViewEditor } from './view-editor.js';
 import { mountIndexEditor } from './index-editor.js';
 import { fileKind, isMedia, renderable, downloadPath, downloadName } from './files.js';
 
@@ -26,8 +27,8 @@ function startEditor(app, token) {
         <button id="add-text">Text</button>
         <button id="add-image">Image</button>
         <button id="add-file">File</button>
-        <button id="add-line">Line</button>
-        <button id="set-camera">Set starting view</button>
+        <button id="add-line">Line</button><button id="add-view" aria-pressed="false">View</button>
+        <button id="set-camera">Set editor start</button>
         <label>Page mode <select id="page-mode"><option value="canvas">Canvas</option><option value="index">Index</option></select></label>
         <button id="publish-page">Publish</button>
         <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
@@ -123,6 +124,7 @@ function startEditor(app, token) {
 
   const $ = id => document.getElementById(id);
   const indexSettings = document.createElement('div'); indexSettings.id = 'index-settings'; indexSettings.hidden = true; $('editor-tools').append(indexSettings);
+  const viewSettings = document.createElement('div'); viewSettings.id = 'view-settings'; $('editor-tools').append(viewSettings);
   let history = new History(app.page);
   let navigating = false;
   let selection = new Set();
@@ -130,7 +132,7 @@ function startEditor(app, token) {
   let drawing = null;
   let editing = null;
   let dirty = false;
-  let autosave, leaveTask, importer, indexEditor, uploadError = null;
+  let autosave, leaveTask, importer, indexEditor, viewEditor, uploadError = null;
   let publishing = false;
   const pendingImages = new Set();
   let uploads = 0;
@@ -158,7 +160,7 @@ function startEditor(app, token) {
     endText();
     if (drawing?.points.length && !confirm('Discard the unfinished line and leave this canvas?')) return false;
     cancelLine(); app.camera.gesture?.cancel?.(); app.camera.gesture = null;
-    const controls = [app.viewport, $('properties'), $('index-settings'), ...$('editor-tools').querySelectorAll('.tool-row')];
+    const controls = [app.viewport, $('properties'), $('index-settings'), $('view-settings'), ...$('editor-tools').querySelectorAll('.tool-row')];
     controls.forEach(node => { node.inert = true; });
     leaveTask = save().finally(() => {
       controls.forEach(node => { node.inert = false; }); leaveTask = null;
@@ -168,10 +170,10 @@ function startEditor(app, token) {
   app.trail.setGuard(prepareLeave);
   app.routePending = value => {
     navigating = value;
-    for (const node of [app.viewport, $('properties'), $('index-settings'), ...$('editor-tools').querySelectorAll('.tool-row')]) node.inert = value;
+    for (const node of [app.viewport, $('properties'), $('index-settings'), $('view-settings'), ...$('editor-tools').querySelectorAll('.tool-row')]) node.inert = value;
   };
   app.beforePageChange = () => {
-    importer?.close();
+    importer?.close(); viewEditor?.clear();
     endText(); cancelLine(); app.camera.gesture?.cancel?.(); app.camera.gesture = null;
     autosave.close();
     selection.clear(); selected = null; dirty = false; $('properties').hidden = true;
@@ -183,7 +185,7 @@ function startEditor(app, token) {
     $('download-draft').hidden = true; $('deployment-link').hidden = true;
     startAutosave(); recoverDraft();
     decorateSelection(); syncDirty(); requestAnimationFrame(checkOverflow);
-    indexEditor?.refresh(true);
+    indexEditor?.refresh(true); viewEditor?.refresh();
   };
   const api = async (url, options = {}) => {
     const response = await fetch(url, { ...options, headers: { 'X-Zibaldone-Token': token, ...options.headers } });
@@ -309,7 +311,7 @@ function startEditor(app, token) {
       handle.style.top = `${(point[1] - box.y) * GRID}px`;
     }
   }
-  function redraw() { endText(); app.render(); setSelection([...selection], selected); requestAnimationFrame(checkOverflow); indexEditor?.refresh(true); }
+  function redraw() { endText(); app.render(); setSelection([...selection], selected); requestAnimationFrame(checkOverflow); indexEditor?.refresh(true); viewEditor?.refresh(); }
   function editText() {
     const e = element();
     if (!e || e.type !== 'text') return;
@@ -356,6 +358,8 @@ function startEditor(app, token) {
   };
   app.camera.onObjectDown = (event, point) => {
     if (!app.world.contains(document.activeElement)) document.activeElement?.blur();
+    const viewGesture = viewEditor?.down(event, point);
+    if (viewGesture) return viewGesture;
     if (drawing) return { move() {}, end(moved, up) { if (!moved) placeLinePoint(app.camera.point(up), up); } };
     const node = event.target.closest('.object');
     const origin = app.camera.toWorld(point);
@@ -470,6 +474,7 @@ function startEditor(app, token) {
     if (drawing) { drawing.pointer = app.camera.point(event); previewLine(event); }
   });
   app.viewport.addEventListener('dblclick', event => {
+    if (viewEditor?.active || event.target.closest('.view-rect')) return;
     if (app.camera.space || isTyping(event.target) || event.target.closest('button')) return;
     if (drawing) { event.preventDefault(); finishLine(); return; }
     const node = event.target.closest('.object');
@@ -487,9 +492,9 @@ function startEditor(app, token) {
       } else editText();
     } else addText(app.camera.toWorld(app.camera.point(event)));
   });
-  $('add-text').onclick = () => { cancelLine(); addText(app.camera.value); };
+  $('add-text').onclick = () => { viewEditor?.cancel(); cancelLine(); addText(app.camera.value); };
   $('add-line').onclick = () => {
-    endText(); cancelLine(); select(null);
+    viewEditor?.cancel(); endText(); cancelLine(); select(null);
     drawing = { id: crypto.randomUUID(), points: [], steps: [], horizontalFirst: true };
     $('line-mode-setting').hidden = false;
     app.viewport.classList.add('drawing-line');
@@ -612,14 +617,14 @@ function startEditor(app, token) {
   $('publish-page').onclick = async () => {
     if (publishing) return;
     endText();
-    importer?.close();
+    importer?.close(); viewEditor?.clear();
     publishing = true;
     const button = $('publish-page');
     button.disabled = true; button.textContent = 'Publishing…'; button.setAttribute('aria-busy', 'true');
     $('save-page').disabled = true; $('deployment-link').hidden = true;
     // Freeze the authored snapshot while pending uploads/save/Git settle. The
     // status remains outside the inert control rows and available to readers.
-    const controls = [app.viewport, $('properties'), $('index-settings'), ...$('editor-tools').querySelectorAll('.tool-row')];
+    const controls = [app.viewport, $('properties'), $('index-settings'), $('view-settings'), ...$('editor-tools').querySelectorAll('.tool-row')];
     controls.forEach(node => { node.inert = true; });
     status('Saving...');
     try {
@@ -739,7 +744,7 @@ function startEditor(app, token) {
     if (publishing || navigating || leaveTask || app.invalid || event.target.closest('#breadcrumbs')) return;
     if (event.key === 'Escape') {
       app.camera.gesture?.cancel?.(); app.camera.gesture = null;
-      endText(); cancelLine(); select(null); return;
+      endText(); cancelLine(); viewEditor?.clear(); select(null); return;
     }
     if (isTyping(event.target)) return;
     if (event.target.closest('[data-reading]') && (!window.getSelection().isCollapsed || ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(event.key) || command && key === 'a')) return;
@@ -864,4 +869,9 @@ function startEditor(app, token) {
     textInput(e, value) { e.text = value; app.nodes.get(e.id).querySelector('.content').textContent = value; syncDirty(); autosave.changed(); checkOverflow(); },
     textEnd() { changed(true); },
   });
+  viewEditor = mountViewEditor({ app, report, snapped,
+    begin() { endText(); cancelLine(); select(null); },
+    changed, pause() { autosave.pause(); }, resume() { autosave.resume(); },
+  });
+
 }

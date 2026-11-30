@@ -49,7 +49,7 @@ module.exports = async ({ page, browser, origin, root }) => {
   assert.equal(await fs.readFile(path.join(root,'assets',path.basename(before.src)),'utf8'),org,'replacement never overwrites the old source');
   await page.locator('#undo').click(); await saved(page); assert.equal((await state(page)).elements[0].src,before.src);
   await page.locator('#redo').click(); await saved(page); assert.equal((await state(page)).elements[0].src,replaced.src);
-  await page.locator('#properties summary').click(); await page.locator('#editor-tools summary').click();
+  await page.locator('#properties summary').click(); await page.locator('#editor-tools > summary').click();
   // Documents move by dragging their body, just like ordinary canvas objects.
   const grip=await page.locator('.document-preview').boundingBox();
   await page.mouse.move(grip.x+20,grip.y+4); await page.mouse.down(); await page.mouse.move(grip.x+44,grip.y+28,{steps:4}); await page.mouse.up(); await saved(page);
@@ -80,7 +80,7 @@ module.exports = async ({ page, browser, origin, root }) => {
   assert.equal(await page.locator('.focus-object').count(),0); assert.equal(await page.locator('.document').count(),1);
   await page.locator('#prop-maximizable').check(); await saved(page);
   await page.locator('#properties summary').click();
-  await page.locator('#editor-tools summary').click();
+  await page.locator('#editor-tools > summary').click();
   const media=[
     {name:'animation.gif',mimeType:'image/gif',buffer:await fs.readFile(path.join(__dirname,'fixtures/import-animation.gif'))},
     {name:'clip.webm',mimeType:'video/webm',buffer:await fs.readFile(path.join(__dirname,'fixtures/import-clip.webm'))},
@@ -115,6 +115,8 @@ module.exports = async ({ page, browser, origin, root }) => {
   if (!await page.locator('#properties').evaluate(n=>n.open)) await page.locator('#properties summary').click();
   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#download-source').click()]);
   assert.equal(download.suggestedFilename(),'unsafe.svg.zip');
+  // A deliberate broad view leaves room to test document-overlap panning at inspection zoom.
+  await page.evaluate(async()=>{const a=await(await import('/personal/client/main.js')).ready;a.page.views=[{id:'reading',name:'Reading',x:-100,y:-100,width:400,height:200}];});
   // Isolate reading tests from other newly imported spatial objects.
   await page.evaluate(async id=>{const app=await (await import('/personal/client/main.js')).ready; for(const e of app.page.elements)if(e.id!==id){e.x+=100;app.update(e);} document.querySelector('#save-page').click();},e.id); await saved(page);
   await page.goto(origin+'/personal/#/file-check'); await canvasReady(page); await page.waitForSelector('.document[data-loaded=true]');

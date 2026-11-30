@@ -7,7 +7,7 @@ module.exports = async ({ page, browser, origin, root }) => {
   const text = (id, x, y, extra = {}) => ({ id, type: 'text', x, y, width: 4, height: 3, text: id, font: 'mono', fontSize: 16, ...extra });
   const image = (id, x, y, extra = {}) => ({ id, type: 'image', x, y, width: 4, height: 3, src: '/personal/assets/zion.png', alt: id, ...extra });
   const href = '/personal/#/field-notes';
-  const fixture = { slug: 'viewer-controls', camera: { x: 0, y: 0, zoom: 1 }, elements: [
+  const fixture = { slug: 'viewer-controls', views: [{id:'controls',name:'Controls',x:-50,y:-50,width:100,height:100}], camera: { x: 0, y: 0, zoom: 1 }, elements: [
     text('text', -6, -9), image('image', 2, -9),
     text('linked-text', -6, -3, { href }), image('linked-image', 2, -3, { href }),
     text('inert', -6, 3, { maximizable: false, invertOnHover: true }),
@@ -17,6 +17,8 @@ module.exports = async ({ page, browser, origin, root }) => {
   const open = async (p, edit = false) => {
     await p.goto(origin + '/personal/' + (edit ? '?edit5500' : '') + '#/viewer-controls');
     await canvasReady(p); await p.waitForSelector('[data-id=linked-text]');
+    // Inspect controls at a known scale inside the deliberately broad view.
+    if (!edit) await p.evaluate(async()=>{const a=await(await import('/personal/client/main.js')).ready;a.camera.set(a.page.camera);});
   };
   const object = (p, id) => p.locator(`[data-id="${id}"]`);
   const content = (p, id) => object(p, id).locator('.content');
@@ -78,7 +80,7 @@ module.exports = async ({ page, browser, origin, root }) => {
   assert.equal(await page.evaluate(() => document.activeElement.classList.contains('focus-object')), false);
   await zoom(page, 1); assert.equal(await arrow(page, 'linked-text').isVisible(), true);
   await content(page, 'linked-image').hover();
-  assert.equal(await object(page, 'linked-image').locator('img').evaluate(el => getComputedStyle(el).transitionTimingFunction), 'ease-out');
+  assert.equal(await object(page, 'linked-image').locator('img').evaluate(el => getComputedStyle(el).transitionTimingFunction), 'ease');
 
   // Viewer arrows do not change the editor's inverse-scaled resize targets.
   await open(page, true); await page.waitForSelector('#editor-tools');

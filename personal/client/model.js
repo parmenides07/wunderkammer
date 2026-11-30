@@ -1,4 +1,5 @@
 import { routeURL } from './routes.js';
+import { validateViews } from './views.js';
 import { validateIndex } from './index-layout.js';
 import { importedPath, safeFilename, extension, renderable, fileKind } from './files.js';
 export const GRID = 24;
@@ -74,9 +75,9 @@ export function screenToWorld(point, camera, size) {
   };
 }
 
-export function zoomAt(camera, point, size, zoom) {
+export function zoomAt(camera, point, size, zoom, minimum = MIN_ZOOM) {
   const anchor = screenToWorld(point, camera, size);
-  zoom = clampZoom(zoom);
+  zoom = Math.max(minimum, Math.min(MAX_ZOOM, zoom));
   return {
     x: anchor.x - (point.x - size.width / 2) / (GRID * zoom),
     y: anchor.y - (point.y - size.height / 2) / (GRID * zoom),
@@ -99,7 +100,7 @@ export function resizeBox(start, dx, dy, snapped, lockAspect = false) {
 export function validHref(href) {
   return typeof href === 'string' && href.length <= 2048 &&
     (/^\/(?:space|zibaldone|personal)\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/.test(href) ||
-      /^\/personal\/#\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(href) ||
+      /^\/personal\/#\/[a-z0-9-]+(?:\/[a-z0-9-]+)*(?:\?view=[a-z0-9]+(?:-[a-z0-9]+)*)?$/.test(href) ||
       /^(https?:\/\/|mailto:|tel:)[^\s]+$/i.test(href));
 }
 
@@ -162,6 +163,7 @@ export function validatePage(page, expectedSlug = page?.slug) {
     }
   }
   validateIndex(page);
+  validateViews(page);
   return page;
 }
 

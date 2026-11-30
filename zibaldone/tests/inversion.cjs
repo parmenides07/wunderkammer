@@ -112,7 +112,7 @@ module.exports = async function inversionChecks({ page, browser, origin, root })
   });
   await page.keyboard.press('Tab');
   assert.equal(await page.locator('#viewport').getAttribute('data-feedback'), 'link');
-  const overlay = await page.locator('#viewport').evaluate(el => {
+  const overlay = await page.locator('#view-clip').evaluate(el => {
     const style = getComputedStyle(el, '::after');
     return { blend: style.mixBlendMode, pointer: style.pointerEvents, transition: style.transitionDuration };
   });
@@ -138,11 +138,11 @@ module.exports = async function inversionChecks({ page, browser, origin, root })
   await page.goto(origin + '/personal/?edit5500#/inversion-test'); await canvasReady(page); await ready(page);
   await page.waitForSelector('#editor-tools');
   await page.locator('[data-id=note] .content').hover({ position: { x: 10, y: 10 } });
-  assert.equal(await page.locator('#viewport').evaluate(el => getComputedStyle(el, '::after').display), 'none');
+  assert.equal(await page.locator('#view-clip').evaluate(el => getComputedStyle(el, '::after').display), 'none');
   await page.locator('[data-id=note] .content').click({ position: { x: 10, y: 10 } });
   assert.equal(await page.locator('[data-id=note].selected').count(), 1);
   await page.locator('#edit-text').click();
-  assert.equal(await page.locator('#viewport').evaluate(el => getComputedStyle(el, '::after').display), 'none');
+  assert.equal(await page.locator('#view-clip').evaluate(el => getComputedStyle(el, '::after').display), 'none');
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
@@ -150,7 +150,7 @@ module.exports = async function inversionChecks({ page, browser, origin, root })
     await touchPage.goto(origin + '/personal/#/inversion-test'); await canvasReady(touchPage); await ready(touchPage);
     // Synthetic mouse hover must also stay disabled in a touch-only environment.
     await touchPage.locator('[data-id=overlap] .content').hover({ position: { x: 10, y: 10 } });
-    assert.equal(await touchPage.locator('#viewport').evaluate(el => getComputedStyle(el, '::after').display), 'none');
+    assert.equal(await touchPage.locator('#view-clip').evaluate(el => getComputedStyle(el, '::after').display), 'none');
     await touchPage.locator('[data-id=overlap] .content').tap({ position: { x: 10, y: 10 } });
     assert.equal(await touchPage.locator('#focus-view').evaluate(el => el.open), true);
     await touchPage.locator('#close-focus').tap();

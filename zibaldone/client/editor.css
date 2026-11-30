@@ -59,3 +59,24 @@ body.editing .selected > .file-grip { display: block; position: absolute; left: 
 .index-setting textarea { min-height: 50px; border: 1px solid #aaa; }
 #index-review { margin-top: 10px; }
 #editor-tools:has(#index-settings:not([hidden])) { max-height: 70dvh; overflow: auto; }
+
+#view-settings { max-width: 600px; }
+#view-settings details { margin-top: 8px; }
+#view-settings input[type=number] { width: 72px; }
+#view-settings p { margin: 8px 0; }
+#view-picker, #view-name { max-width: 100%; margin: 4px 6px 4px 0; }
+.view-outlines { position: absolute; inset: 0; pointer-events: none; z-index: 2147483647; }
+.view-rect { position: absolute; border: calc(1px * var(--inverse-zoom)) dashed #999; pointer-events: none; }
+.selected-view { border-color: #333; }
+.view-label { position: absolute; left: 0; bottom: 100%; white-space: nowrap; background: white; font-size: calc(12px * var(--inverse-zoom)); pointer-events: auto; cursor: move; }
+.view-edge { position: absolute; pointer-events: auto; cursor: move; }
+.view-edge.n, .view-edge.s { left: 0; right: 0; height: calc(6px * var(--inverse-zoom)); }
+.view-edge.n { top: calc(-3px * var(--inverse-zoom)); }.view-edge.s { bottom: calc(-3px * var(--inverse-zoom)); }
+.view-edge.w, .view-edge.e { top: 0; bottom: 0; width: calc(6px * var(--inverse-zoom)); }
+.view-edge.w { left: calc(-3px * var(--inverse-zoom)); }.view-edge.e { right: calc(-3px * var(--inverse-zoom)); }
+.view-handle { pointer-events: auto; }
+.view-handle.nw {left:0;top:0;cursor:nwse-resize}.view-handle.ne {left:100%;top:0;cursor:nesw-resize}
+.view-handle.sw {left:0;top:100%;cursor:nesw-resize}.view-handle.se {left:100%;top:100%;cursor:nwse-resize}
+.view-draft, .view-draft * { pointer-events: none; }
+.drawing-view, .drawing-view * { cursor: crosshair !important; }
+#editor-tools:has(#view-settings details[open]) { max-height: 70dvh; overflow: auto; }

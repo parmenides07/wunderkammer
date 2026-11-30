@@ -64,7 +64,9 @@ other canvases have stable IDs used in `/personal/#/slug` hash trails.
 | Desktop zoom | Mouse wheel, trackpad pinch reported as Ctrl+wheel, or Ctrl+trackpad scroll |
 | Touch pan/zoom | One finger pans; two fingers pan and pinch around their midpoint |
 | Move on touch | Tap to select, then drag; a second finger cancels a pending move |
-| Save entry view | **Set starting view** (saved immediately) |
+| Editor starting camera | **Set editor start** (saved immediately; public framing comes from views) |
+| Create a public view | **View**, then drag a rectangle and name it |
+| Edit public views | **Views** in Edit: choose, rename, resize, reorder, delete, make default, preview |
 | Save composition | Automatic; **Save now** or Ctrl/Cmd+S flushes/retries |
 | Page presentation | **Page mode → Canvas / Index**; **Preview** opens the public presentation |
 | Publish | **Publish** saves and publishes content only; application code is committed separately |
@@ -255,9 +257,9 @@ neighbors. Lines never connect to objects or avoid obstacles automatically.
 
 Text links retain their muted red hover/keyboard-focus feedback. Opt-in text
 inversion uses a white difference overlay covering the whole grid rectangle,
-including empty regions and overlapping content. Interactive images scale 1.02×
-about their center over 50 ms (ease-out). Reduced motion disables the scale and color
-transitions; touch-only devices and the editor do not activate these hover effects.
+including empty regions and overlapping content. Images keep their original dimensions, without transforms or transitions.
+Reduced motion disables text color transitions; touch-only devices and the editor
+do not activate the viewer inversion effect.
 
 Maximizable unlinked objects open on click/tap, with a zoom-in cursor and no arrow.
 Linked, maximizable objects navigate normally and retain a separate discreet ↗
@@ -280,26 +282,86 @@ Pinching zooms the canvas within the existing limits; lifting one finger resumes
 panning without a jump. Native scrolling/zooming is suppressed only on the canvas.
 Other UI retains normal browser gestures, with no viewport scaling restriction.
 
-Canvas coordinates are now stable: **automatic wrapping is disabled** in both
-the viewer and editor. Panning away from the composition leaves it behind.
-The adaptive, point-reflection and translation algorithms remain in
-`client/camera.js` for experiments, selected by `WRAP_MODE`; its default is `'off'`.
-
-**Reset View**, a small text control at the viewer's bottom-right, restores the
-page's saved opening camera and zoom. It is hidden in focus mode and on index
-pages. Missing `camera` data uses measured content bounds: a modest composition
-fits at a readable zoom; a very spread-out composition opens at its first object
-at zoom 1 rather than making all text tiny. Font/image layout can refine this
-initial automatic view until the visitor moves. No saved camera is rewritten.
-Use **Set starting view** in the editor for deliberate placement.
+Public canvas pages are **bounded views**. They fit the selected rectangle on
+arrival; zooming in permits inspection and panning only inside that rectangle.
+**Reset View** at the bottom-right returns to the fitted current view, without
+changing the selection. Wrapping remains disabled; its old algorithms remain in
+`client/camera.js` for reference. The local editor stays infinite and unrestricted.
+The saved `camera` field now controls the editor's starting position only; it is
+retained unchanged for compatibility.
 
 Trackpad pinch reported by the browser as Ctrl+wheel uses
 `TRACKPAD_PINCH_SENSITIVITY = 0.003`, twice the previous `0.0015`. Ordinary mouse
 wheel zoom keeps `WHEEL_ZOOM_SENSITIVITY = 0.0015`. Both constants are near the top
 of `client/camera.js`; tune the former and rebuild to adjust desktop pinch alone.
-Scaling remains `exp(-deltaY * sensitivity)`, pointer-anchored, clamped to 0.08–8,
-without smoothing. Mobile two-finger distance scaling is unchanged. Index pages
+Scaling remains `exp(-deltaY * sensitivity)`, pointer-anchored and capped at 8,
+without smoothing. The viewer minimum is the fitted view, even below 0.08 for a
+large composition. The editor retains its 0.08 minimum. Mobile two-finger distance
+scaling is unchanged. Index pages
 never intercept wheel or pinch events.
+
+## Bounded canvas views
+
+A view is presentation metadata on a canvas page, not an object or child page.
+Its X/Y/width/height use the same **24px grid units** as elements. The order of
+`views` is the navigation order; `defaultViewId` selects the opening view.
+
+1. In Canvas mode, click **View**, then drag anywhere to draw a rectangle. Snap
+   applies; Alt bypasses it. Space/middle drag still pans, and pinch stays available.
+2. On release, type its name in the focused **View name** field. The stable ID is
+   generated once; renaming never changes a shared link.
+3. Drag a rectangle's label or edge to move it. Select it in **Views** or by its
+   outline and use corner handles to resize. Choosing a view in the list centers
+   its rectangle in the editor without constraining the camera. Numeric X/Y/width/height fields are
+   also available for precise adjustments.
+4. Use **Up / Down**, **Make default**, or **Delete view** in the same section.
+   Deleting a default chooses the first remaining view. Escape clears the tool.
+5. Wait for **Saved**, then open **Preview view ↗**. Copy that link to share it.
+
+Each completed gesture is one undo operation. All view changes autosave through
+the existing revision-checked system. Rectangles can overlap, be far apart, and
+contain partial objects. Nothing moves, duplicates or crops the underlying assets.
+The dashed outlines and view-editing module exist only in the local editor.
+Index mode preserves this metadata but does not use it.
+
+With no explicit views, the viewer derives a compact rectangle from measured
+content, including overflowing text, images, file previews, video, lines and
+arrowheads, plus shadow/glyph allowance and half a grid unit of padding. Font,
+image and relevant layout changes refresh the bounds. The fallback is never
+written to JSON. Empty pages use a small blank frame rather than infinite roaming.
+
+The selected rectangle fits the space beside the navigation, with white
+letterboxing and no animation. A clipping layer prevents content outside it from
+appearing, including text overflow. At fit, panning does nothing. At inspection
+zoom, the camera clamps to the rectangle; an axis narrower than the viewport
+stays centered. Pointer and finger-midpoint zoom anchors are preserved wherever
+they do not conflict with these boundaries. Resizing/orientation changes refit
+an overview or constrain the existing inspection camera.
+
+For multiple views, plain text links appear on the right on desktop and above
+the composition at 640px and below. A single view has no redundant view list.
+Focus/maximize remains a separate complete-object reader with the existing Close
+control; closing it restores the underlying view and camera.
+
+Direct links append a query **inside the hash**:
+`/personal/#/home/art?view=sketches`. The breadcrumb remains `home / art`.
+In an index link's existing destination field, enter
+`/personal/#/art?view=sketches` (using the stable ID from Preview view). Ordinary
+canvas links can use the same target. The shared route builder adds the current
+trail and deployment base automatically. Back/Forward and refresh preserve view
+selection; unknown/deleted IDs safely use the default. Switching views on the
+same page reuses its DOM immediately, with no page-data fetch or animation.
+
+```json
+"views": [
+  { "id": "intro", "name": "introduction", "x": -10, "y": -5, "width": 40, "height": 25 },
+  { "id": "sketches", "name": "sketches", "x": 100, "y": 0, "width": 24, "height": 32 }
+],
+"defaultViewId": "intro"
+```
+
+Images no longer enlarge on mouse hover or keyboard focus. Links and maximize
+interactions keep their cursors and existing controls, with no replacement effect.
 
 ## Navigation trail
 
@@ -315,8 +377,8 @@ tabs restore the trail written in their URL. An empty hash becomes `#/home`.
 External links do not change it. Missing or unmigrated legacy routes show an
 explanation and a home link; see [the URL audit](LEGACY-URLS.md).
 
-Canvas changes reuse the renderer and camera with the destination's saved start
-view. The editor clears selection and starts a fresh canvas undo history after
+Canvas changes reuse the renderer and fit the destination's default or explicitly
+linked view. The editor clears selection and starts a fresh canvas undo history after
 flushing pending autosaves and uploads before departure. Failed saves keep the
 current canvas open; navigation is blocked during publishing. In-place editing, focus isolation, mobile trail scrolling,
 and the existing hover treatment are preserved. Focus temporarily hides the trail.
@@ -552,7 +614,7 @@ output. Source JSON, images, and the Markdown archive are never rewritten.
 
 Only viewer HTML/CSS/JS, adapted page JSON, a label/legacy-route catalog, assets,
 safe downloads and sanitized document HTML are generated. `editor.js`,
-`file-editor.js`, `index-editor.js`, `editor.css`, history/clipboard modules, document parsers,
+`file-editor.js`, `index-editor.js`, `view-editor.js`, `editor.css`, history/clipboard modules, document parsers,
 `server.mjs`, `publish.mjs`, tokens and authoring APIs are absent. The containing
 repository's `_config.yml` excludes this entire source directory from branch
 Pages; keep Jekyll enabled and do not add `.nojekyll`.
@@ -581,6 +643,8 @@ Use `npm run dev` for the secure local editor and normal preview of both sites.
 - `client/camera.js`: desktop/touch input, sensitivity constants and retained wrapping experiments.
 - `client/index-layout.js`, `index-view.js`: shared ID mapping and native responsive renderer.
 - `client/index-editor.js`: development-only mapping and link controls.
+- `client/views.js`: view validation, fallback rectangles and camera fit/clamp math.
+- `client/view-editor.js`: development-only rectangle drawing and view controls.
 - `client/routes.js`, `trail.js`: central hash builder/parser, breadcrumb anchors and guarded history traversal.
 - `client/editor.js`, `editor.css`: local authoring controls and selection.
 - `client/files.js`: small shared file policy; `file-editor.js`: local import menu/uploads;
@@ -633,6 +697,11 @@ content publishing and static output under both deployment bases.
 
 Index tests cover defaults, reversible mapping, link/image editing and ordering,
 autosave, native desktop/mobile scrolling, route history and static subpaths,
-editor isolation, stable camera coordinates, saved/automatic Reset View and
+editor isolation, stable camera coordinates, fitted current-view Reset View and
 pointer-anchored pinch sensitivity at zoom limits. Previous pure wrapping
 algorithms remain unit-tested even though runtime wrapping is disabled.
+
+Bounded-view tests cover metadata and history, grid gestures and autosave, extreme
+aspect ratios/world coordinates, below-0.08 fitting, zoom anchors and pan limits,
+strict clipping pixels, one DOM instance, direct view links/history, mobile
+layout/pinch/handoff, index listener isolation and read-only static subpaths.

@@ -1,4 +1,5 @@
-import { GRID, screenToWorld, zoomAt } from './model.js';
+import { clampView, fitView } from './views.js';
+import { GRID, MIN_ZOOM, screenToWorld, zoomAt } from './model.js';
 
 export const isTyping = target => !!target?.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 
@@ -138,7 +139,7 @@ export function wheelGesture(event, previous) {
 }
 
 export class Camera {
-  constructor(viewport, world, initial) {
+  constructor(viewport, world, initial, enabled = true) {
     this.viewport = viewport;
     this.world = world;
     this.value = { ...initial };
@@ -152,34 +153,42 @@ export class Camera {
     } catch { /* Input preferences are optional when storage is unavailable. */ }
     // Do not mistake a touchscreen laptop with a fine pointer for a phone.
     this.touchDevice = window.matchMedia('(pointer: coarse) and (hover: none)');
-    this.resizeObserver = new ResizeObserver(() => { this.wrapState = null; this.draw(); });
+    this.setEnabled(enabled);
+    this.draw();
+  }
+  connect() {
+    const viewport = this.viewport;
+    this.events = new AbortController();
+    const on = (target, type, handler, options = {}) => target.addEventListener(type, handler,
+      { ...(typeof options === 'boolean' ? { capture: options } : options), signal: this.events.signal });
+    this.resizeObserver = new ResizeObserver(() => this.refit());
     this.resizeObserver.observe(viewport);
-    viewport.addEventListener('wheel', e => this.wheel(e), { passive: false });
-    viewport.addEventListener('pointerdown', e => this.down(e));
-    viewport.addEventListener('pointermove', e => this.move(e));
-    viewport.addEventListener('pointerup', e => this.up(e));
-    viewport.addEventListener('pointercancel', e => this.up(e, true));
-    viewport.addEventListener('lostpointercapture', e => {
+    on(viewport, 'wheel', e => this.wheel(e), { passive: false });
+    on(viewport, 'pointerdown', e => this.down(e));
+    on(viewport, 'pointermove', e => this.move(e));
+    on(viewport, 'pointerup', e => this.up(e));
+    on(viewport, 'pointercancel', e => this.up(e, true));
+    on(viewport, 'lostpointercapture', e => {
       // Pinching transfers capture off editor handles before they are removed.
       if (!viewport.hasPointerCapture(e.pointerId)) this.up(e, true);
     });
-    viewport.addEventListener('click', e => {
+    on(viewport, 'click', e => {
       if (performance.now() < this.suppressUntil) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
     }, true);
-    window.addEventListener('keydown', e => {
+    on(window, 'keydown', e => {
       if (this.enabled !== false && e.code === 'Space' && !isTyping(e.target) && !e.target.closest('button, summary, #breadcrumbs, video') && !document.querySelector('dialog[open]')) {
         e.preventDefault();
         this.space = true;
         viewport.classList.add('pan-ready');
       }
     });
-    window.addEventListener('keyup', e => {
+    on(window, 'keyup', e => {
       if (e.code === 'Space') this.releaseSpace();
     });
-    window.addEventListener('blur', () => {
+    on(window, 'blur', () => {
       this.releaseSpace();
       this.gesture?.cancel?.();
       this.gesture = null;
@@ -187,7 +196,6 @@ export class Camera {
       this.multiTouch = false;
       this.pinch = this.cancelTouch = null;
     });
-    this.draw();
   }
 
   get size() { return { width: this.viewport.clientWidth, height: this.viewport.clientHeight }; }
@@ -198,15 +206,32 @@ export class Camera {
   toWorld(point) { return screenToWorld(point, this.value, this.size); }
   releaseSpace() { this.space = false; this.viewport.classList.remove('pan-ready'); }
   setEnabled(value) {
+    if (this.enabled === value) return;
     this.enabled = value;
+    if (value) this.connect();
+    else { this.events?.abort(); this.resizeObserver?.disconnect(); }
     if (!value) { this.releaseSpace(); this.gesture?.cancel?.(); this.gesture = null; this.pointers.clear(); this.pinch = this.wrapState = null; this.multiTouch = false; }
   }
-  set(value, wrapState = null) { this.wrapState = wrapState; this.value = { ...value }; this.draw(); }
+  setView(rect, reset = true) {
+    this.view = rect;
+    this.refit(reset);
+  }
+  refit(reset = false) {
+    this.wrapState = null;
+    if (this.view) {
+      const atFit = this.fit && Math.abs(this.value.zoom - this.fit.zoom) <= this.fit.zoom * 1e-8;
+      this.fit = fitView(this.view, this.size);
+      this.value = reset || atFit ? { ...this.fit } : clampView(this.value, this.view, this.size);
+    } else this.fit = null;
+    this.draw();
+  }
+  get minimumZoom() { return this.view ? fitView(this.view, this.size).zoom : MIN_ZOOM; }
+  set(value, wrapState = null) { this.wrapState = wrapState; this.value = this.view ? clampView(value, this.view, this.size) : { ...value }; this.draw(); }
   pan(dx, dy) {
     if (this.enabled === false) return;
     this.onInput?.();
     const next = { ...this.value, x: this.value.x + dx, y: this.value.y + dy }, bounds = this.panBounds?.();
-    if (WRAP_MODE === 'off') { this.set(next); return; }
+    if (this.view || WRAP_MODE === 'off') { this.set(next); return; }
     if (WRAP_MODE === 'adaptive') {
       const result = adaptivePan(this.value, next, bounds, this.size, this.wrapState);
       this.set(result.camera, result.state);
@@ -221,6 +246,11 @@ export class Camera {
     this.viewport.style.setProperty('--grid-x', `${tx}px`);
     this.viewport.style.setProperty('--grid-y', `${ty}px`);
     this.world.style.setProperty('--inverse-zoom', 1 / zoom);
+    const clip = this.viewport.querySelector?.('#view-clip');
+    if (clip) {
+      const r = this.view, k = GRID * zoom;
+      clip.style.clipPath = r ? `polygon(${tx+r.x*k}px ${ty+r.y*k}px, ${tx+(r.x+r.width)*k}px ${ty+r.y*k}px, ${tx+(r.x+r.width)*k}px ${ty+(r.y+r.height)*k}px, ${tx+r.x*k}px ${ty+(r.y+r.height)*k}px)` : '';
+    }
     this.onChange?.(this.value);
   }
   wheel(e) {
@@ -239,7 +269,7 @@ export class Camera {
     else {
       this.onInput?.();
       const sensitivity = e.ctrlKey ? TRACKPAD_PINCH_SENSITIVITY : WHEEL_ZOOM_SENSITIVITY;
-      this.set(zoomAt(this.value, this.point(e), this.size, this.value.zoom * Math.exp(-dy * sensitivity)));
+      this.set(zoomAt(this.value, this.point(e), this.size, this.value.zoom * Math.exp(-dy * sensitivity), this.minimumZoom));
     }
   }
   setWheelMode(mode) {
@@ -295,7 +325,7 @@ export class Camera {
         // Zoom at the original midpoint, then translate that anchor with the
         // fingers. Deriving from the gesture start avoids accumulating drift.
         const next = zoomAt(start.camera, start.midpoint, this.size,
-          start.camera.zoom * (start.distance ? distance / start.distance : 1));
+          start.camera.zoom * (start.distance ? distance / start.distance : 1), this.minimumZoom);
         next.x -= (midpoint.x - start.midpoint.x) / (GRID * next.zoom);
         next.y -= (midpoint.y - start.midpoint.y) / (GRID * next.zoom);
         this.set(next);

@@ -69,18 +69,18 @@ module.exports = async ({ page, browser, origin, root }) => {
   assert.equal(await page.locator('#viewport').getAttribute('data-feedback'), 'opt-in');
 
   const photoBox = await object(page, 'image').boundingBox();
-  await object(page, 'image').locator('.content').hover(); await scale(page, 'image', 1.02);
+  await object(page, 'image').locator('.content').hover(); await scale(page, 'image', 1);
   assert.equal(await page.locator('#viewport').getAttribute('data-feedback'), null);
   assert.deepEqual(await object(page, 'image').boundingBox(), photoBox);
   const scaled = await object(page, 'image').locator('img').boundingBox();
-  assert.ok(Math.abs(scaled.width / photoBox.width - 1.02) < 0.00001);
+  assert.ok(Math.abs(scaled.width / photoBox.width - 1) < 0.00001);
   assert.ok(Math.abs(scaled.x + scaled.width / 2 - photoBox.x - photoBox.width / 2) < 0.001);
-  assert.equal(await object(page, 'image').locator('img').evaluate(el => getComputedStyle(el).transitionDuration), '0.05s');
+  assert.equal(await object(page, 'image').locator('img').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   await page.emulateMedia({ reducedMotion: 'reduce' }); await scale(page, 'image', 1);
   assert.equal(await object(page, 'image').locator('img').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.mouse.move(10, 10); await object(page, 'image').locator('.content').focus();
-  await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); await scale(page, 'image', 1.02);
+  await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); await scale(page, 'image', 1);
   await page.keyboard.press('Enter'); assert.equal(await page.locator('#focus-view').evaluate(el => el.open), true);
   await page.keyboard.press('Escape');
   await object(page, 'linked').locator('.content').hover();
@@ -90,7 +90,7 @@ module.exports = async ({ page, browser, origin, root }) => {
   await open();
   await object(page, 'linked').locator('.content').focus(); await page.keyboard.press('Enter'); await page.waitForURL('**/field-notes'); await canvasReady(page);
   await open();
-  await object(page, 'linked-image').locator('.content').hover(); await scale(page, 'linked-image', 1.02);
+  await object(page, 'linked-image').locator('.content').hover(); await scale(page, 'linked-image', 1);
   assert.equal(await object(page, 'linked-image').locator('.focus-object').count(), 0);
   await object(page, 'linked-image').locator('.content').click(); await page.waitForURL('**/field-notes'); await canvasReady(page);
 
@@ -190,7 +190,7 @@ module.exports = async ({ page, browser, origin, root }) => {
     await object(touchPage, 'linked-image').locator('.content').hover(); await scale(touchPage, 'linked-image', 1);
     await object(touchPage, 'linked-image').locator('.content').tap(); await touchPage.waitForURL('**/home'); await canvasReady(touchPage);
     await openTouch(false); await object(touchPage, 'linked').locator('.content').tap(); await touchPage.waitForURL('**/home'); await canvasReady(touchPage);
-    await openTouch(true); await touchPage.waitForSelector('#editor-tools'); await touchPage.locator('#editor-tools summary').tap();
+    await openTouch(true); await touchPage.waitForSelector('#editor-tools'); await touchPage.locator('#editor-tools > summary').tap();
     await touchPage.touchscreen.tap(195, 389); assert.equal(await selected(touchPage), 'line');
     const cdp = await mobile.newCDPSession(touchPage);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 291, y: 389, id: 1 }] });

@@ -54,7 +54,7 @@ module.exports=async({page,browser,origin,root})=>{
  assert.equal(await page.locator('#reset-view').isVisible(),true);
  const initial=(await state(page)).camera;
  await page.evaluate(async()=>{const a=await(await import('/personal/client/main.js')).ready;a.camera.pan(100000,-100000);});
- assert.equal((await state(page)).camera.x,initial.x+100000);
+ assert.deepEqual((await state(page)).camera,initial);
  await page.locator('#reset-view').click();assert.deepEqual((await state(page)).camera,initial);
  await page.goBack();await ready(page);assert.equal(await page.locator('#index-page').isVisible(),true);
  await page.goForward();await ready(page);assert.deepEqual((await state(page)).camera,initial);
@@ -65,13 +65,13 @@ module.exports=async({page,browser,origin,root})=>{
  await page.locator('#reset-view').click();assert.deepEqual((await state(page)).camera,auto);
  // Real desktop pinch signals retain the pointer anchor and use the new gain.
  for(const zoom of [.081,1,7.99]){
-  await page.evaluate(async zoom=>{const a=await(await import('/personal/client/main.js')).ready;a.camera.set({x:100,y:-100,zoom});},zoom);
+  await page.evaluate(async zoom=>{const a=await(await import('/personal/client/main.js')).ready;a.camera.set({...a.camera.fit,zoom});},zoom);
   const result=await page.evaluate(async()=>{
-   const a=await(await import('/personal/client/main.js')).ready,{screenToWorld}=await import('/personal/client/model.js');const p={x:800,y:250};
-   const before=screenToWorld(p,a.camera.value,a.camera.size);a.viewport.dispatchEvent(new WheelEvent('wheel',{clientX:800,clientY:280,deltaY:-40,ctrlKey:true,bubbles:true,cancelable:true}));
-   return {before,after:screenToWorld(p,a.camera.value,a.camera.size),zoom:a.camera.value.zoom};
+   const a=await(await import('/personal/client/main.js')).ready,{screenToWorld}=await import('/personal/client/model.js');const p={x:a.camera.size.width/2,y:a.camera.size.height/2};
+   const before=screenToWorld(p,a.camera.value,a.camera.size),previous=a.camera.value.zoom;a.viewport.dispatchEvent(new WheelEvent('wheel',{clientX:p.x,clientY:p.y+30,deltaY:-40,ctrlKey:true,bubbles:true,cancelable:true}));
+   return {before,previous,after:screenToWorld(p,a.camera.value,a.camera.size),zoom:a.camera.value.zoom};
   });
-  assert.ok(Math.abs(result.zoom-Math.min(8,zoom*Math.exp(.12)))<1e-9);assert.ok(Math.abs(result.before.x-result.after.x)<1e-8);assert.ok(Math.abs(result.before.y-result.after.y)<1e-8);
+  assert.ok(Math.abs(result.zoom-Math.min(8,result.previous*Math.exp(.12)))<1e-9);assert.ok(Math.abs(result.before.x-result.after.x)<1e-8);assert.ok(Math.abs(result.before.y-result.after.y)<1e-8);
  }
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  try{
@@ -93,7 +93,7 @@ module.exports.static=async({page,origin,base})=>{
  assert.equal(await page.locator('#editor-tools').count(),0);assert.equal(await page.locator('#reset-view').isVisible(),false);
  assert.match(await page.getByRole('link',{name:'Pictures',exact:true}).getAttribute('href'),new RegExp('^'+base+'#/index-check/art$'));
  await page.getByRole('link',{name:'Pictures',exact:true}).click();await ready(page);await page.locator('#reset-view').click();
- const c=await page.evaluate(async base=>{const a=await(await import(base+'client/main.js')).ready;a.camera.pan(100000,100000);return a.camera.value;},base);
- assert.ok(c.x>99900);
+ const c=await page.evaluate(async base=>{const a=await(await import(base+'client/main.js')).ready;a.camera.pan(100000,100000);return {camera:a.camera.value,fit:a.camera.fit};},base);
+ assert.deepEqual(c.camera,c.fit);
  assert.equal((await page.request.get(origin+base+'client/index-editor.js')).status(),404);
 };

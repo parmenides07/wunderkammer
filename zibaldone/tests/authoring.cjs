@@ -51,7 +51,7 @@ module.exports = async ({ page, origin, root }) => {
   // Marquee selects intersecting objects without moving the camera.
   await page.keyboard.press('Escape');
   const camera = (await state(page)).camera;
-  await drag(page, -13, -5, 13, 4);
+  await drag(page, -13, -4.5, 13, 3.5);
   assert.deepEqual(await selection(page), ['a', 'b']); assert.deepEqual((await state(page)).camera, camera);
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('Shift+ArrowDown');
   assert.equal((await value(page, 'a')).x, -11); assert.equal((await value(page, 'b')).y, 1);
@@ -63,10 +63,10 @@ module.exports = async ({ page, origin, root }) => {
   assert.equal(new Set((await values(page)).map(e => e.id)).size, 5);
   for (let i = 0; i < 2; i++) assert.deepEqual({ ...pasted[i], id: fixture.elements[i].id, x: pasted[i].x - 1, y: pasted[i].y - 1 }, fixture.elements[i]);
   await undo(page); assert.deepEqual(await values(page), fixture.elements);
-  await drag(page, -13, -5, 13, 4);
+  await drag(page, -13, -4.5, 13, 3.5);
   await page.keyboard.press('Control+d'); assert.equal((await values(page)).length, 5);
   await undo(page); assert.deepEqual(await values(page), fixture.elements);
-  await drag(page, -13, -5, 13, 4);
+  await drag(page, -13, -4.5, 13, 3.5);
   await page.keyboard.press('Control+x'); assert.deepEqual((await values(page)).map(e => e.id), ['photo']);
   await undo(page); assert.deepEqual(await values(page), fixture.elements);
   // Copy survives navigation to a different canvas; test the empty-clipboard fallback.

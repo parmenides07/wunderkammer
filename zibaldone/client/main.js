@@ -1,4 +1,5 @@
 import { GRID, validatePage, elementBounds, linePoints, isMaximizable, isInteractive, canInvert, spaceURL, openingCamera } from './model.js';
+import { selectedView, fallbackView } from './views.js';
 import { pageMode } from './index-layout.js';
 import { renderIndex } from './index-view.js';
 import { Camera } from './camera.js';
@@ -48,17 +49,17 @@ function updateLine(node, element) {
 }
 
 export class Space {
-  constructor(page, revision, trail) {
+  constructor(page, revision, trail, viewId) {
     this.trail = trail;
     this.page = page;
+    this.requestedViewId = viewId;
     this.base = document.documentElement.dataset.spaceBase || '/personal/';
     this.revision = revision;
     this.viewport = document.querySelector('#viewport');
     this.world = document.querySelector('#world');
     this.nodes = new Map();
     this.localEditor = !!document.querySelector('meta[name=zibaldone-editor-token]');
-    this.camera = new Camera(this.viewport, this.world, openingCamera(page, { width: this.viewport.clientWidth, height: this.viewport.clientHeight }));
-    this.camera.onInput = () => { this.openingPending = false; };
+    this.camera = new Camera(this.viewport, this.world, openingCamera(page, { width: this.viewport.clientWidth, height: this.viewport.clientHeight }), this.localEditor || pageMode(page) === 'canvas');
     this.camera.onChange = () => this.updateFocusControls();
     this.world.addEventListener('pointerover', event => {
       this.hoveredAsset = event.pointerType !== 'touch' && matchMedia('(any-hover: hover)').matches
@@ -84,7 +85,7 @@ export class Space {
     // The editor token is available before editor.js starts: never briefly wrap
     // the local authoring camera while its module is loading.
     if (!document.querySelector('meta[name=zibaldone-editor-token]')) {
-      this.camera.panBounds = () => !this.editing && !this.dialog.open ? this.bounds : null;
+      // Public bounds are a selected rectangle, never a wrapping boundary.
       this.boundsObserver = new ResizeObserver(() => this.invalidateBounds());
       this.world.addEventListener('load', () => this.invalidateBounds(), true);
       document.fonts.ready.then(() => this.invalidateBounds());
@@ -99,7 +100,11 @@ export class Space {
     this.nodes.clear();
     this.bounds = null;
     this.indexActive = pageMode(this.page) === 'index' && !this.localEditor;
+    this.camera.setView(null, false);
     this.camera.setEnabled(!this.indexActive);
+    document.querySelector('#canvas-shell').hidden = this.indexActive;
+    document.querySelector('#view-navigation').hidden = true;
+    document.querySelector('#canvas-shell').classList.remove('has-views');
     this.viewport.hidden = this.indexActive;
     document.querySelector('#index-page').hidden = !this.indexActive;
     document.querySelector('#reset-view').hidden = this.indexActive || this.localEditor;
@@ -108,6 +113,7 @@ export class Space {
     document.querySelector('#index-page').replaceChildren();
     if (this.indexActive) { this.world.replaceChildren(); renderIndex(this, fonts); window.scrollTo(0, 0); return; }
     this.world.replaceChildren(...this.page.elements.map(element => this.makeObject(element)));
+    if (!this.localEditor) this.selectView(this.requestedViewId);
     this.updateFocusControls();
     if (this.boundsObserver) {
       this.boundsObserver.disconnect(); this.boundsObserver.observe(this.viewport);
@@ -117,19 +123,55 @@ export class Space {
   }
   invalidateBounds() {
     if (!this.boundsObserver || this.indexActive) return;
-    this.bounds = null; // Never wrap using stale geometry while layout settles.
     cancelAnimationFrame(this.boundsFrame);
     this.boundsFrame = requestAnimationFrame(() => {
       if (this.indexActive) return;
-      this.bounds = this.measureBounds();
-      if (this.openingPending) this.camera.set(openingCamera(this.page, this.camera.size, this.bounds));
+      const measured = this.measureBounds();
+      // Transformed DOM ranges round to device pixels. Ignore sub-layout-pixel
+      // measurement noise so repeated fits/reset never walk the camera.
+      if (!this.bounds || !measured || Object.keys(measured).some(k => Math.abs(measured[k] - this.bounds[k]) > 1 / (64 * GRID))) this.bounds = measured;
+      if (!this.page.views?.length) this.camera.setView(fallbackView(this.bounds), false);
+      this.updateViewAccess();
     });
   }
+  selectView(id) {
+    this.requestedViewId = id;
+    if (this.indexActive || this.localEditor) return;
+    const view = selectedView(this.page, id);
+    this.activeViewId = view?.id;
+    const nav = document.querySelector('#view-navigation'), shell = document.querySelector('#canvas-shell');
+    const multiple = (this.page.views?.length || 0) > 1;
+    nav.hidden = !multiple; shell.classList.toggle('has-views', multiple); nav.replaceChildren();
+    if (multiple) {
+      const heading = document.createElement('p'); heading.textContent = 'views'; nav.append(heading);
+      for (const v of this.page.views) {
+        const link = document.createElement('a'); link.textContent = v.name;
+        link.href = routeURL(this.trail.ids, this.base, false, v.id);
+        if (v.id === this.activeViewId) link.setAttribute('aria-current', 'true');
+        link.onclick = event => {
+          if (link.href === location.href && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); this.resetView(); }
+        };
+        nav.append(link);
+      }
+    }
+    this.bounds = this.measureBounds();
+    this.camera.setView(view || fallbackView(this.bounds));
+    this.updateViewAccess();
+  }
+  updateViewAccess() {
+    const v = this.camera.view;
+    for (const [id, node] of this.nodes) {
+      const b = this.visualBounds?.get(id);
+      node.inert = !!(v && b && (b.maxX <= v.x || b.minX >= v.x + v.width || b.maxY <= v.y || b.minY >= v.y + v.height));
+    }
+  }
   resetView() {
-    this.openingPending = !this.page.camera;
-    if (!this.indexActive) this.camera.set(openingCamera(this.page, this.camera.size, this.bounds));
+    if (this.indexActive) return;
+    if (this.localEditor) this.camera.set(openingCamera(this.page, this.camera.size, this.bounds));
+    else this.camera.setView(this.camera.view);
   }
   measureBounds() {
+    this.visualBounds = new Map();
     if (!this.page.elements.length) return null;
     const origin = this.world.getBoundingClientRect(), scale = GRID * this.camera.value.zoom;
     const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
@@ -154,23 +196,22 @@ export class Space {
           right = Math.max(right, box.x * GRID + content.scrollWidth);
           bottom = Math.max(bottom, box.y * GRID + content.scrollHeight);
           margin = Math.max(margin, element.fontSize * 0.25);
-        } else if (isInteractive(element)) {
-          left -= box.width * GRID * 0.01; right += box.width * GRID * 0.01;
-          top -= box.height * GRID * 0.01; bottom += box.height * GRID * 0.01;
         }
         if (element.shadow) margin += 32;
-        // These controls belong to the asset, not the fixed viewport UI. Reserve
-        // their largest size even when hidden so focus/hover cannot expose a seam.
+        // Automatic framing includes an asset's existing secondary focus target.
         if (node.querySelector('.focus-object')) {
           right = Math.max(right, (box.x + box.width) * GRID + 40);
           bottom = Math.max(bottom, box.y * GRID + 40);
         }
+
       }
+      this.visualBounds.set(element.id, { minX: (left-margin)/GRID, minY: (top-margin)/GRID, maxX: (right+margin)/GRID, maxY: (bottom+margin)/GRID });
       bounds.minX = Math.min(bounds.minX, (left - margin) / GRID);
       bounds.minY = Math.min(bounds.minY, (top - margin) / GRID);
       bounds.maxX = Math.max(bounds.maxX, (right + margin) / GRID);
       bounds.maxY = Math.max(bounds.maxY, (bottom + margin) / GRID);
     }
+    for (const key of Object.keys(bounds)) bounds[key] = Math.round(bounds[key] * GRID * 64) / (GRID * 64);
     return scale > 0 && Object.values(bounds).every(Number.isFinite) ? bounds : null;
   }
   makeObject(element) {
@@ -300,21 +341,27 @@ export class Space {
 export const ready = new Promise(resolve => {
   const base = document.documentElement.dataset.spaceBase || '/personal/';
   const trail = createTrail([], base, new Map());
-  let app, request = 0;
+  let app, request = 0, cachedCatalog;
   trail.load = async hash => {
     const sequence = ++request;
     document.documentElement.dataset.loading = 'true';
     app?.routePending?.(true);
     try {
-      const catalogResponse = await fetch(`${base}catalog.json`, { cache: 'no-cache' });
-      if (!catalogResponse.ok) throw new Error('Could not load the canvas index.');
-      const catalog = await catalogResponse.json(), pages = new Map(catalog.pages.map(page => [page.slug, page]));
+      let catalog = cachedCatalog;
+      const samePage = app && !app.invalid && catalog && parseRoute(hash, new Set(catalog.pages.map(p => p.slug)), catalog.legacy).slug === app.page.slug;
+      if (!samePage) {
+        const response = await fetch(`${base}catalog.json`, { cache: 'no-cache' });
+        if (!response.ok) throw new Error('Could not load the canvas index.');
+        catalog = cachedCatalog = await response.json();
+      }
+      const pages = new Map(catalog.pages.map(page => [page.slug, page]));
       const route = parseRoute(hash, new Set(pages.keys()), catalog.legacy);
       if (sequence !== request) return;
       const notice = document.querySelector('#notice');
       if (route.error) {
         if (app) app.invalid = true;
         app?.beforePageChange?.();
+        document.querySelector('#canvas-shell').hidden = true;
         document.querySelector('#viewport').hidden = true;
         document.querySelector('#index-page').hidden = true;
         document.querySelector('#reset-view').hidden = true;
@@ -328,16 +375,23 @@ export const ready = new Promise(resolve => {
         const home = document.createElement('a'); home.href = routeURL(['home'], base, !!document.querySelector('meta[name=zibaldone-editor-token]')); home.textContent = 'Open home'; notice.append(home);
         return;
       }
+      if (app && !app.invalid && app.page.slug === route.slug) {
+        const viewId = app.page.views?.some(v => v.id === route.viewId) ? route.viewId : undefined;
+        trail.setRoute(route.trail, pages, viewId);
+        app.dialog.close(); app.selectView(viewId); app.onViewRoute?.(viewId);
+        return;
+      }
       const response = await fetch(`${base}pages/${route.slug}.json`, { cache: 'no-cache' });
       if (!response.ok) throw new Error(`Could not open this space (${response.status}).`);
       const page = validatePage(await response.json(), route.slug);
       if (sequence !== request) return;
       app?.beforePageChange?.();
-      trail.setRoute(route.trail, pages); notice.hidden = true; notice.replaceChildren();
+      const viewId = page.views?.some(v => v.id === route.viewId) ? route.viewId : undefined;
+      trail.setRoute(route.trail, pages, viewId); notice.hidden = true; notice.replaceChildren();
       document.querySelector('#viewport').hidden = false;
-      if (!app) { app = new Space(page, response.headers.get('ETag'), trail); resolve(app); }
+      if (!app) { app = new Space(page, response.headers.get('ETag'), trail, viewId); resolve(app); }
       else {
-        app.dialog.close(); app.page = page; app.revision = response.headers.get('ETag');
+        app.dialog.close(); app.page = page; app.requestedViewId = viewId; app.revision = response.headers.get('ETag');
         app.hoveredAsset = null; app.render(); app.resetView(); app.updateAssetFeedback();
         app.afterPageChange?.();
       }

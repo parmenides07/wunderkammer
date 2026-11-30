@@ -14,7 +14,10 @@ const state = page => page.evaluate(async () => {
   const app = await (await import('/personal/client/main.js')).ready;
   return { camera: app.camera.value, page: app.page };
 });
-const ready = async page => { await canvasReady(page); await page.waitForSelector('.object'); await page.evaluate(() => document.fonts.ready); };
+const ready = async page => { await canvasReady(page); await page.waitForSelector('.object'); await page.evaluate(() => document.fonts.ready);
+  // Gesture regressions inspect a known zoom within broad fixture views;
+  // views.cjs separately asserts the actual fitted arrival and boundary clamps.
+  await page.evaluate(async()=>{const a=await(await import(document.documentElement.dataset.spaceBase+'client/main.js')).ready;if(!a.localEditor&&['home','field-notes'].includes(a.page.slug))a.camera.set(a.page.camera);}); };
 const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 (async () => {
@@ -23,8 +26,10 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
   try {
     for (const folder of ['client', 'pages', 'assets']) await fs.cp(path.join(source, folder), path.join(root, folder), { recursive: true });
     // Stable geometry belongs to test fixtures, never to the user's authored pages.
-    for (const fixture of JSON.parse(await fs.readFile(path.join(__dirname, 'fixtures.json'), 'utf8')))
+    for (const fixture of JSON.parse(await fs.readFile(path.join(__dirname, 'fixtures.json'), 'utf8'))) {
+      fixture.views=[{id:'controls',name:'Controls',x:-50,y:-50,width:100,height:100}];
       await fs.writeFile(path.join(root, 'pages', `${fixture.slug}.json`), JSON.stringify(fixture));
+    }
     const { createSpaceServer } = await import(pathToFileURL(path.join(source, 'server.mjs')));
     server = createSpaceServer({ root });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -53,6 +58,7 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
     await require('./trail.cjs').local({ browser, origin, root });
     await require('./publish.cjs')({ browser, source });
     await require('./autosave.cjs')({ browser, origin, root });
+    await require('./views.cjs')({ page, browser, origin, root });
     await require('./index.cjs')({ page, browser, origin, root });
     await page.goto(origin + '/personal/'); await canvasReady(page); await ready(page);
 
@@ -321,7 +327,7 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
     await touchPage.waitForURL('**/home'); await canvasReady(touchPage); await ready(touchPage);
     await touchPage.goto(origin + '/personal/?edit5500#/field-notes'); await canvasReady(touchPage); await ready(touchPage);
     await touchPage.waitForSelector('#editor-tools');
-    await touchPage.locator('#editor-tools summary').tap();
+    await touchPage.locator('#editor-tools > summary').tap();
     await touchPage.locator('[data-id=heading] .content').tap({ position: { x: 20, y: 20 } });
     const headingBefore = (await state(touchPage)).page.elements.find(e => e.id === 'heading');
     await touch('touchStart', [[100, 320]]);
@@ -414,6 +420,7 @@ const settle = page => page.evaluate(() => new Promise(resolve => requestAnimati
       await require('./typography.cjs').static({ page, origin: staticOrigin, base });
       await require('./files.cjs').static({ page, origin: staticOrigin, base });
       await require('./trail.cjs').static({ browser, origin: staticOrigin, base });
+      await require('./views.cjs').static({ page, origin: staticOrigin, base });
       await require('./index.cjs').static({ page, origin: staticOrigin, base });
     }
     assert.deepEqual(errors, []);

@@ -18,10 +18,10 @@ export function createTrail(ids, base, catalog) {
   const api = {
     ids, departing: false,
     setGuard(value) { guard = value; },
-    setRoute(next, pages) {
+    setRoute(next, pages, viewId) {
       ids = next; api.ids = next; catalog = pages;
       if (ids.length) {
-        currentURL = location.pathname + location.search + '#/' + ids.join('/');
+        currentURL = routeURL(ids, base, editor, viewId);
         history.replaceState({ ...history.state, zibaldoneIndex: index }, '', currentURL);
       }
       render();

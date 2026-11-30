@@ -3,12 +3,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { validatePage, normalizeBasePath, spaceURL } from './client/model.js';
-import { internalTarget, routeURL } from './client/routes.js';
+import { internalTarget, internalView, routeURL } from './client/routes.js';
 import { pageHTML } from './template.mjs';
 import { readAsset, prepareFile, fileReferences } from './files.mjs';
 import { directFile } from './client/files.js';
 const root = path.dirname(fileURLToPath(import.meta.url));
-export const publicFiles = ['model.js', 'files.js', 'file-view.js', 'index-layout.js', 'index-view.js', 'routes.js', 'camera.js', 'main.js', 'style.css', 'trail.js'];
+export const publicFiles = ['views.js', 'model.js', 'files.js', 'file-view.js', 'index-layout.js', 'index-view.js', 'routes.js', 'camera.js', 'main.js', 'style.css', 'trail.js'];
 export async function readContent(source = root, basePath = '/personal/', validateReferences = true) {
   const pages = [];
   for (const name of (await readdir(path.join(source, 'pages'))).filter(n => n.endsWith('.json')).sort())
@@ -54,7 +54,7 @@ export async function build({ source = root, basePath = process.env.ZIBALDONE_BA
     for (const page of pages) {
       const publicPage = structuredClone(page);
       for (const e of publicPage.elements) {
-        if (e.href) { const target = internalTarget(e.href, basePath); if (target) e.href = routeURL([target], '/personal/'); }
+        if (e.href) { const target = internalTarget(e.href, basePath); if (target) e.href = routeURL([target], '/personal/', false, internalView(e.href, basePath)); }
         if (e.src) e.src = spaceURL(e.src, '/personal/');
       }
       await writeFile(path.join(stage, 'pages', page.slug + '.json'), JSON.stringify(publicPage, null, 2) + '\n');

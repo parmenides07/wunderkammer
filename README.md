@@ -54,11 +54,17 @@ review extra material rather than discarding it. Wait for **Saved**, then open
 copy/links above the image and scrolls normally. **Canvas** restores the untouched
 spatial arrangement. Existing pages stay Canvas until you change them.
 
-Canvas wrapping is disabled. **Reset View** at the viewer's bottom-right restores
-the saved opening view. Desktop Ctrl-wheel trackpad pinch now uses twice its old
-sensitivity; mouse-wheel and mobile pinch behavior are unchanged. See the
-[authoring guide](zibaldone/README.md#canvas-and-responsive-index-pages) for mapping,
-preview and camera settings. Publish remains content-only.
+Canvas pages now fit a bounded **view**. Click **View** in the spatial editor,
+drag a rectangle, name it, then manage its order/default and Preview link in
+**Views**. Without explicit views, framing comes from measured content bounds.
+Visitors can zoom in and pan inside the selected rectangle; **Reset View** restores
+its fitted overview. Multiple views use plain HTML links on the right, or above
+the canvas on mobile. Share `/personal/#/home/art?view=sketches`; view selection
+never adds breadcrumb levels. The editor stays infinite, wrapping stays off,
+and images no longer enlarge on hover. Index pages are unchanged.
+
+See [the authoring guide](zibaldone/README.md#bounded-canvas-views) for controls,
+framing and direct links. Publish remains content-only.
 
 ## Hash trails
 
