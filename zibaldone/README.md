@@ -69,7 +69,7 @@ other canvases have stable IDs used in `/personal/#/slug` hash trails.
 | Edit public views | **Views** in Edit: choose, rename, resize, reorder, delete, make default, preview |
 | Save composition | Automatic; **Save now** or Ctrl/Cmd+S flushes/retries |
 | Page presentation | **Page mode → Canvas / Index**; **Preview** opens the public presentation |
-| Publish | **Publish** saves and publishes content only; application code is committed separately |
+| Publish | **All changes** (default) publishes code, config and content; **Content only** is also available |
 
 A click in an overlap selects the topmost object. Higher Z renders above lower Z;
 equal Z preserves JSON order, with later elements on top. Selection never raises
@@ -103,7 +103,7 @@ featured image. Review these choices in the same **Edit** panel.
 
 - Choose existing objects for **Heading**, **Introduction**, and **Featured image**.
   Edit heading/intro text there, or create them with the adjacent New controls.
-- Edit link labels and destinations directly. **Up / Down** sets their order;
+- Edit each link's **Name**, **Hex code**, and destination directly. **Up / Down** sets their order;
   **New navigation link** or **Choose an existing link** adds one. **Remove from
   index** hides that link from this presentation without deleting the object.
 - **Upload image** uses the existing upload flow. Choose the uploaded image in
@@ -111,7 +111,16 @@ featured image. Review these choices in the same **Edit** panel.
 - **Other elements** lists all unmapped material. It appears below the main index
   by default; **Hide from index / Restore** makes omissions explicit.
 
-All roles reference existing element IDs. Text edits update the original object;
+Navigation rows use `name .... code`, with flexible dots and aligned codes.
+Existing handwritten codes and arrows are read without rewriting their text;
+leading zeros and letter case are preserved. Unnumbered entries initially use
+their zero-based order in hexadecimal (`00`, `01`, … `0a`). Editing a name or code
+stores an index-only override in `index.labels[elementId] = { name, code }`.
+Explicit codes stay attached to their entry when reordered; no automatic sorting
+or conversion changes your existing numbering. Dots need no manual editing.
+
+All roles reference existing element IDs. Heading/intro edits update the original object;
+index link names/codes leave original canvas text intact. Destinations are shared;
 mode changes, link ordering and visibility choices never rewrite its coordinates,
 dimensions, fonts, sources or starting camera. Switch back to **Canvas** to recover
 its spatial arrangement. Mapping edits autosave and support undo/redo.
@@ -120,6 +129,9 @@ The local editor retains its spatial workspace and normal object controls in bot
 modes. Wait for **Saved**, then use **Preview** to see the responsive page; resize
 that window to check mobile layout. A wide index has copy and links on the left
 and an optional image on the right. At 640px and below the image follows the links.
+Titles, descriptions and navigation links use fluid viewport-based sizes instead
+of their saved canvas font sizes; chosen fonts and canvas settings stay intact.
+The featured image scales with its column while preserving its aspect ratio.
 Text wraps, images keep their proportions, and browser scrolling and zoom work
 natively. No camera controls or Reset View appear on an index page. Hash links,
 breadcrumbs, refresh and browser history work across both modes.
@@ -340,6 +352,9 @@ an overview or constrain the existing inspection camera.
 
 For multiple views, plain text links appear on the right on desktop and above
 the composition at 640px and below. A single view has no redundant view list.
+The smaller responsive Baskerville heading reads `@views`; links use short dotted
+leaders and zero-based hexadecimal order labels. These labels do not change view
+IDs or addresses, and update when views are reordered.
 Focus/maximize remains a separate complete-object reader with the existing Close
 control; closing it restores the underlying view and camera.
 
@@ -528,11 +543,21 @@ With the one-time Git setup below complete, click **Publish** in
 the current canvas through the normal save endpoint. A failed save or upload
 stops publishing. Finish or cancel any unfinished line first.
 
-The button publishes **content only**: it validates sources, builds the personal
-subtree, and commits additions, modifications and deletions within
-`zibaldone/pages/`, `zibaldone/assets/` and required generated `personal/` output
-with the message `content.`. It does not publish arbitrary application or
-professional-site changes. The local HTTP endpoint rejects an all-changes scope.
+Choose the scope beside **Publish**. The editor defaults to **All changes** and
+remembers your choice in this browser:
+
+- **All changes:** validates/builds the complete site using the current code on
+  disk, then commits all non-ignored repository changes: code, configuration,
+  content, generated output, additions and deletions, and staged files. The commit
+  message is `Publish site changes`. Existing unpushed code commits are included.
+- **Content only:** validates sources and builds the personal subtree, then commits
+  only `zibaldone/pages/`, `zibaldone/assets/`, and generated `personal/` with the
+  message `content.`. It stops on unpublished code or unrelated staged work;
+  choose **All changes** to publish those files from the editor.
+
+Both scopes enumerate explicit paths for staging, respect Git ignores, and use
+the existing local Git credentials. All changes includes other non-ignored work
+in this repository too; choose Content only when you want that work kept local.
 
 It pushes to the configured upstream branch and includes other canvases already
 saved to disk; wait for **Saved** in other editing tabs first. Ignored files stay
@@ -546,11 +571,11 @@ push, **not** that GitHub Pages finished deploying. For a GitHub remote, **Check
 deployment ↗** opens the repository's Actions runs. The existing branch Pages deployment then rebuilds
 the site from the pushed output; check its result there.
 
-- No content changes and no eligible unpushed commits: **Nothing new to
+- No changes in the selected scope and no eligible unpushed commits: **Nothing new to
   publish**; no empty commit is created.
-- Unrelated staged files or uncommitted application code block publication.
-  Review, test, build, commit and push application changes separately in a terminal.
-  Do not use `git add .` when unrelated work is present.
+- In **Content only**, unrelated staged files or uncommitted application code block
+  publication. **All changes** includes them explicitly, so no separate manual
+  code commit is needed during normal use.
 - A failed save, upload or build stops before committing or pushing. Build
   details appear in the local server terminal; fix the error and retry.
 - Remote changes/divergence: publishing stops. Fetch and reconcile in a terminal;
@@ -625,11 +650,11 @@ Verify GitHub **Settings → Pages → Deploy from a branch → master → / (ro
 without changing the existing domain. The professional and personal outputs are
 published together by that one deployment.
 
-Review, commit, and push application changes manually after `npm run test:all`,
-browser checks and `npm run build:personal`. Include the corresponding generated
-`personal/` runtime. The editor's **Publish** remains content-only and stops on
-unpublished code, unrelated staged work, conflicts or remote divergence. It never
-pulls, merges, rebases or force-pushes automatically.
+Review and test application changes with `npm run test:all` and browser checks.
+Choose **All changes → Publish** to build, commit and push application code,
+configuration and matching generated output from the editor. **Content only**
+retains its narrower safeguards. Both modes stop on conflicts or remote divergence
+and never pull, merge, rebase or force-push automatically.
 
 To preview static output without editor capability, use a static server from the
 repository root and open `/personal/#/home`. A generic static server exposes source
@@ -655,7 +680,7 @@ Use `npm run dev` for the secure local editor and normal preview of both sites.
   both development-only. No full-page snapshot occurs during pointer movement.
 - `client/autosave.js`: development-only debouncing, serialized writes and bounded retries.
 - `server.mjs`: loopback routes, safe saves, image uploads, authenticated publish progress.
-- `publish.mjs`: development-only Git/build safeguards; the editor/API exposes content-only publishing.
+- `publish.mjs`: development-only Git/build safeguards for All changes and Content only.
 - `template.mjs`, `build.mjs`: minimal HTML and static output allowlist.
 
 ```sh

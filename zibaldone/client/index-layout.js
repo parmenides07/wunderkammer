@@ -3,6 +3,14 @@ import { fileKind } from './files.js';
 export const pageMode = page => page.mode || 'canvas';
 export const indexImage = e => e.type === 'image' || e.type === 'file' && fileKind(e.filename, e.plainText) === 'image';
 const readingOrder = (a, b) => a.y - b.y || a.x - b.x;
+export const validIndexCode = code => typeof code === 'string' && /^(?:0x)?[0-9a-f]{1,16}$/i.test(code);
+export const hexOrder = position => position.toString(16).padStart(2, '0');
+export function navigationLabel(text, position, override) {
+  // Existing handwritten leaders retain their codes, including case/zeroes.
+  const match = text.match(/^([\s\S]+?)\.{2,}\s*((?:0x)?[0-9a-f]+)\s*(→|↗)?\s*$/i);
+  return { name: override?.name ?? (match ? match[1].trimEnd() : text),
+    code: override?.code ?? (match ? match[2] : hexOrder(position)), arrow: match?.[3] || '' };
+}
 
 export function suggestIndex(page) {
   const text = page.elements.filter(e => e.type === 'text' && !e.href);
@@ -29,6 +37,13 @@ export function validateIndex(page) {
   if (m === undefined) return;
   if (!m || typeof m !== 'object' || Array.isArray(m) || !Array.isArray(m.links)) throw new Error('Index layout needs an ordered links list.');
   const used = new Set();
+  if (m.labels !== undefined) {
+    if (!m.labels || typeof m.labels !== 'object' || Array.isArray(m.labels)) throw new Error('Index labels must be keyed by element ID.');
+    for (const [id, label] of Object.entries(m.labels)) {
+      if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id) || !label || typeof label.name !== 'string' || !label.name.trim() || label.name.length > 1000 || !validIndexCode(label.code))
+        throw new Error('Index labels need a name and a hexadecimal code (up to 16 digits).');
+    }
+  }
   if (m.hidden !== undefined && !Array.isArray(m.hidden)) throw new Error('Hidden index elements must be a list.');
   for (const [role, ids] of [['heading', [m.heading]], ['intro', [m.intro]], ['image', [m.image]], ['links', m.links], ['hidden', m.hidden || []]]) {
     for (const id of ids) {

@@ -76,8 +76,8 @@ export function createSpaceServer({ root = sourceRoot, publish = (root, progress
             const bytes = await body(request, 1024);
             options = bytes.length ? JSON.parse(bytes.toString('utf8')) : { scope: 'content' };
           } catch (error) { throw problem('Invalid publishing options.', error.status || 400); }
-          if (!options || Array.isArray(options) || options.scope !== 'content' || Object.keys(options).some(key => key !== 'scope'))
-            throw problem('The editor publishes content only. Commit application code separately in Git.');
+          if (!options || Array.isArray(options) || !['content', 'all'].includes(options.scope) || Object.keys(options).some(key => key !== 'scope'))
+            throw problem('Choose Content only or All changes for publishing.');
           if (publishing) throw problem('Another publish is already running. Wait for it to finish.', 409);
           publishing = true;
           return await serialize(async () => {

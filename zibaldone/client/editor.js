@@ -30,6 +30,7 @@ function startEditor(app, token) {
         <button id="add-line">Line</button><button id="add-view" aria-pressed="false">View</button>
         <button id="set-camera">Set editor start</button>
         <label>Page mode <select id="page-mode"><option value="canvas">Canvas</option><option value="index">Index</option></select></label>
+        <select id="publish-scope" aria-label="Publish scope" title="All changes includes code, configuration, content, and every other non-ignored repository change."><option value="all">All changes</option><option value="content">Content only</option></select>
         <button id="publish-page">Publish</button>
         <button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button>
         <a id="preview" target="_blank" rel="noopener">Preview ↗</a>
@@ -123,6 +124,13 @@ function startEditor(app, token) {
     </dialog>`);
 
   const $ = id => document.getElementById(id);
+  try {
+    const scope = localStorage.getItem('zibaldone-publish-scope');
+    if (['all', 'content'].includes(scope)) $('publish-scope').value = scope;
+  } catch { /* The default is All changes when preference storage is unavailable. */ }
+  $('publish-scope').onchange = () => {
+    try { localStorage.setItem('zibaldone-publish-scope', $('publish-scope').value); } catch { /* Optional preference. */ }
+  };
   const indexSettings = document.createElement('div'); indexSettings.id = 'index-settings'; indexSettings.hidden = true; $('editor-tools').append(indexSettings);
   const viewSettings = document.createElement('div'); viewSettings.id = 'view-settings'; $('editor-tools').append(viewSettings);
   let history = new History(app.page);
@@ -619,7 +627,8 @@ function startEditor(app, token) {
     endText();
     importer?.close(); viewEditor?.clear();
     publishing = true;
-    const button = $('publish-page');
+    const button = $('publish-page'), scope = $('publish-scope').value;
+    $('publish-scope').disabled = true;
     button.disabled = true; button.textContent = 'Publishing…'; button.setAttribute('aria-busy', 'true');
     $('save-page').disabled = true; $('deployment-link').hidden = true;
     // Freeze the authored snapshot while pending uploads/save/Git settle. The
@@ -633,7 +642,7 @@ function startEditor(app, token) {
       status('Committing…');
       const response = await fetch('/_zibaldone/api/publish', { method: 'POST',
         headers: { 'X-Zibaldone-Token': token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ scope: 'content' }) });
+        body: JSON.stringify({ scope }) });
       if (!response.ok) throw new Error((await response.json()).error || 'Local publishing request failed.');
       const reader = response.body.getReader(), decoder = new TextDecoder();
       let buffer = '', finished = false;
@@ -663,6 +672,7 @@ function startEditor(app, token) {
       publishing = false;
       controls.forEach(node => { node.inert = false; });
       button.disabled = false; button.textContent = 'Publish'; button.removeAttribute('aria-busy');
+      $('publish-scope').disabled = false;
       $('save-page').disabled = false;
       app.camera.releaseSpace();
     }
@@ -866,6 +876,7 @@ function startEditor(app, token) {
       catch (error) { app.page = before; redraw(); throw error; }
       redraw(); changed(true);
     },
+    labelInput(operation) { operation(); syncDirty(); autosave.changed(); },
     textInput(e, value) { e.text = value; app.nodes.get(e.id).querySelector('.content').textContent = value; syncDirty(); autosave.changed(); checkOverflow(); },
     textEnd() { changed(true); },
   });

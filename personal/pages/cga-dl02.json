@@ -764,8 +764,8 @@
     {
       "id": "3bacade2-2731-43ee-bf4d-319c6110b39f",
       "type": "text",
-      "x": -47,
-      "y": -38,
+      "x": -40,
+      "y": -32,
       "width": 31.357471687823534,
       "height": 5.22284832666578,
       "text": "What am I doing and why? ",
@@ -779,8 +779,8 @@
     {
       "id": "88e23664-8621-4a54-941a-1b73a34b73e2",
       "type": "text",
-      "x": -47,
-      "y": -33,
+      "x": -40,
+      "y": -26,
       "width": 31,
       "height": 8,
       "text": "WIP",
@@ -930,5 +930,24 @@
       "fontSize": 16,
       "zIndex": -2
     }
-  ]
+  ],
+  "views": [
+    {
+      "id": "9d67da41-0922-4992-9061-314720f741b7",
+      "name": "Digital Logic",
+      "x": -43,
+      "y": -35,
+      "width": 150,
+      "height": 84
+    },
+    {
+      "id": "de799a84-6db7-4c0d-99ec-15025b18a846",
+      "name": "Assembly",
+      "x": 111,
+      "y": -37,
+      "width": 93,
+      "height": 109
+    }
+  ],
+  "defaultViewId": "9d67da41-0922-4992-9061-314720f741b7"
 }

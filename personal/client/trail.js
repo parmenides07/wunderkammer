@@ -45,7 +45,7 @@ export function createTrail(ids, base, catalog) {
   function render() {
     list.replaceChildren(...ids.map((slug, i) => {
       const item = document.createElement('li');
-      if (i) { const separator = document.createElement('span'); separator.textContent = '/'; separator.className = 'trail-separator'; separator.setAttribute('aria-hidden', 'true'); item.append(separator); }
+      if (i) { const separator = document.createElement('span'); separator.textContent = '...'; separator.className = 'trail-separator'; separator.setAttribute('aria-hidden', 'true'); item.append(separator); }
       const label = document.createElement(i === ids.length - 1 ? 'span' : 'a');
       label.textContent = pageLabel(catalog.get(slug) || { slug });
       if (i === ids.length - 1) label.setAttribute('aria-current', 'page');

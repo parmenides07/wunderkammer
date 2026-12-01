@@ -222,8 +222,9 @@ test('publishing endpoint requires editor token/origin/host and rejects concurre
   const events = (await (await first).text()).trim().split('\n').map(line => JSON.parse(line));
   assert.deepEqual(events.map(e => e.state), ['committing', 'pushing', 'success']); assert.equal(calls, 1);
   const allResponse = await fetch(origin + '/_zibaldone/api/publish', { method: 'POST', headers, body: JSON.stringify({ scope: 'all' }) });
-  assert.equal(allResponse.status, 400); await allResponse.text();
-  assert.deepEqual(scopes, ['content']);
+  assert.equal(allResponse.status, 200);
+  assert.equal(JSON.parse((await allResponse.text()).trim().split('\n').at(-1)).state, 'success');
+  assert.deepEqual(scopes, ['content', 'all']);
 });
 
 

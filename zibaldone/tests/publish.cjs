@@ -43,10 +43,12 @@ module.exports = async ({ browser, source }) => {
     const page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('dialog', dialog => dialog.accept());
-    let publishRequests = 0;
-    page.on('request', request => { if (request.url().endsWith('/_zibaldone/api/publish')) publishRequests++; });
+    let publishRequests = 0; const requestedScopes = [];
+    page.on('request', request => { if (request.url().endsWith('/_zibaldone/api/publish')) { publishRequests++; requestedScopes.push(request.postDataJSON()?.scope || 'content'); } });
     await page.goto(origin + '/personal/?edit5500'); await canvasReady(page); await page.waitForSelector('#publish-page');
     const status = page.locator('#save-status'), button = page.locator('#publish-page');
+    const scope = page.locator('#publish-scope');
+    assert.equal(await scope.inputValue(), 'all', 'All changes is the normal one-click workflow');
     const waitStatus = pattern => page.waitForFunction(source => new RegExp(source).test(document.querySelector('#save-status').textContent), pattern);
     const edit = async text => { await page.locator('[data-id=note] .content').dblclick(); await page.keyboard.press('Control+a'); await page.keyboard.insertText(text); await page.keyboard.press('Escape'); };
     await page.evaluate(() => {
@@ -55,7 +57,8 @@ module.exports = async ({ browser, source }) => {
     });
     await edit('Published from the browser'); await button.click(); await waitStatus('^Pushed successfully');
     assert.equal((await fs.readFile(path.join(root, 'pages/home.json'), 'utf8')).includes('Published from the browser'), true);
-    assert.equal(await git(['log', '-1', '--format=%s']), 'content.');
+    assert.equal(await git(['log', '-1', '--format=%s']), 'Publish site changes');
+    assert.equal(requestedScopes.at(-1), 'all');
     assert.equal(await git(['rev-parse', 'HEAD']), (await execute('git', ['rev-parse', 'refs/heads/main'], { cwd: remote })).stdout.trim());
     const events = await page.evaluate(() => window.publishStatuses);
     for (const state of ['Saving...', 'Building…', 'Committing…', 'Pushing…']) assert.ok(events.includes(state), state);
@@ -74,6 +77,9 @@ module.exports = async ({ browser, source }) => {
     await page.unroute('**/_zibaldone/api/pages/home');
     await page.reload(); await canvasReady(page); await page.waitForSelector('#editor-tools');
     await waitStatus('^Saved$'); // Explicit reload recovers the draft; no conflict is blindly retried.
+    await scope.selectOption('content');
+    await page.reload(); await canvasReady(page); await page.waitForSelector('#publish-scope');
+    assert.equal(await scope.inputValue(), 'content', 'scope choice survives refresh');
 
     await fs.cp(path.join(source, 'build.mjs'), path.join(root, 'build.mjs'));
     await fs.writeFile(path.join(repo, '_config.yml'), 'exclude: [zibaldone]\n');
@@ -88,6 +94,7 @@ module.exports = async ({ browser, source }) => {
     mode = 'hold'; pushGate = new Promise(resolve => { releasePush = resolve; });
     await button.click(); await waitStatus('^Pushing');
     assert.equal(await button.isDisabled(), true); assert.equal(await button.getAttribute('aria-busy'), 'true');
+    assert.equal(await scope.isDisabled(), true);
     assert.equal(await page.locator('#viewport').evaluate(n => n.inert), true);
     const parallel = await page.evaluate(async () => (await fetch('/_zibaldone/api/publish', { method: 'POST', headers: { 'X-Zibaldone-Token': document.querySelector('meta[name=zibaldone-editor-token]').content } })).status);
     assert.equal(parallel, 409); releasePush(); await waitStatus('^Pushed successfully'); mode = '';
@@ -123,10 +130,29 @@ module.exports = async ({ browser, source }) => {
     await git(['add', '--', 'README.md']);
     const headBeforeCode = await git(['rev-parse','HEAD']);
     await button.click(); await waitStatus('^Publishing failed: Unrelated staged');
-    assert.equal(await page.locator('#publish-scope').count(),0);
+    assert.equal(await scope.inputValue(), 'content');
     await git(['restore','--staged','--','README.md']);
     await button.click(); await waitStatus('^Publishing failed: Zibaldone application');
     assert.equal(await git(['rev-parse','HEAD']), headBeforeCode);
+    assert.match(await status.textContent(), /Choose All changes/);
+
+    // The broader mode publishes the exact pending runtime/configuration and
+    // staged changes to a disposable local remote, never to the user's GitHub.
+    await fs.appendFile(path.join(repo, '_config.yml'), '# Updated configuration\n');
+    await git(['add','--','README.md']);
+    await scope.selectOption('all');
+    await page.reload(); await canvasReady(page); await page.waitForSelector('#publish-scope');
+    assert.equal(await scope.inputValue(), 'all');
+    await button.click(); await waitStatus('^Pushed successfully');
+    assert.equal(requestedScopes.at(-1), 'all');
+    assert.equal(await git(['log','-1','--format=%s']), 'Publish site changes');
+    assert.match(await git(['show','HEAD:zibaldone/client/main.js']), /unpublished application change/);
+    assert.equal(await git(['show','HEAD:zibaldone/client/main.js']), await git(['show','HEAD:personal/client/main.js']));
+    assert.match(await git(['show','HEAD:_config.yml']), /Updated configuration/);
+    assert.equal(await git(['show','HEAD:README.md']), 'unrelated staged');
+    assert.equal(await git(['rev-parse','HEAD']), (await execute('git',['rev-parse','refs/heads/main'],{cwd:remote})).stdout.trim());
+    assert.equal(await git(['status','--porcelain']), '');
+    assert.equal(await scope.isDisabled(), false);
 
     // The optional link is deliberately a deployment-status link, never a claim
     // that a successful push has already updated Pages.
@@ -136,7 +162,7 @@ module.exports = async ({ browser, source }) => {
     await page.screenshot({ path: '/tmp/zibaldone-publish-editor.png' });
     await page.goto(origin + '/personal/'); await canvasReady(page); await page.waitForSelector('.object');
     assert.equal(await page.locator('#publish-page').count(), 0); assert.equal(await page.locator('#publish-scope').count(), 0); assert.deepEqual(errors, []);
-    console.log('Publish UI verified: content-only scope, unpublished code rejection, save-before-push, progress, no changes, save failures, staged safety, auth errors, concurrent requests, pending uploads and viewer isolation.');
+    console.log('Publish UI verified: All changes default and remembered scope, real code/config/content push and fresh output, content-only safeguards, save-before-push, progress, no changes, save failures, auth errors, concurrent requests, pending uploads and viewer isolation.');
   } finally {
     releasePush?.(); await context?.close(); if (server) await new Promise(resolve => server.close(resolve));
     await fs.rm(directory, { recursive: true, force: true });

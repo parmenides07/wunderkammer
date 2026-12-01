@@ -64,7 +64,7 @@ never adds breadcrumb levels. The editor stays infinite, wrapping stays off,
 and images no longer enlarge on hover. Index pages are unchanged.
 
 See [the authoring guide](zibaldone/README.md#bounded-canvas-views) for controls,
-framing and direct links. Publish remains content-only.
+framing and direct links. Publish offers All changes or Content only.
 
 ## Hash trails
 
@@ -99,18 +99,22 @@ workflow into this repository.
 
 **After the integration is committed and pushed:** compose locally and click
 **Publish**. Edits autosave locally after a short pause; wait for **Saved** before
-closing the editor. Publish flushes pending autosaves and uploads, validates
-content, builds only `personal/`, stages only `zibaldone/pages/`,
-`zibaldone/assets/`, and the required `personal/` output, commits `content.`, then
-pushes the configured upstream using existing local Git credentials. It never
-builds/stages professional output, stages the whole repository, force pushes,
-pulls, or rebases. Unrelated staged files, uncommitted Zibaldone code changes,
-independently edited generated personal files, and unrelated unpushed commits
-stop publication with an explanation. No changes means no empty commit.
+closing the editor. The scope beside Publish defaults to **All changes** and is
+remembered in your browser. This flushes autosaves/uploads, runs the complete site
+build using current code, stages all non-ignored repository changes (including
+code, configuration, content and generated output), commits `Publish site changes`,
+then pushes the configured upstream using existing local Git credentials.
+
+Choose **Content only** to build and publish only `zibaldone/pages/`,
+`zibaldone/assets/`, and generated `personal/`, committing `content.`. That mode
+stops on uncommitted Zibaldone code, unrelated staged/unpushed work, or independently
+edited generated files. Choose All changes to include code/configuration too.
+Both scopes stop on conflicts/divergence and never force push, pull, or rebase.
+No changes means no empty commit. Restart `npm run dev` after server-code changes.
 
 A successful push is not confirmation of a finished Pages deployment. Use the
 editor's **Check deployment** link to inspect the repository's Actions runs.
-If a push fails, the content commit remains local and Publish can retry it.
+If a push fails, the commit remains local and Publish can retry it.
 
 ### One-time settings to verify
 

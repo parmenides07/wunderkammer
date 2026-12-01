@@ -24,8 +24,14 @@ module.exports=async({page,browser,origin,root})=>{
  await page.locator('#index-link-list [data-index-id=b] button').filter({hasText:'Up'}).click();await saved(page);
  assert.deepEqual((await state(page)).page.index.links,['b','a']);
  const a=page.locator('#index-link-list [data-index-id=a] input').first();await a.fill('Pictures');await a.press('Tab');await saved(page);
- assert.equal((await state(page)).page.elements.find(e=>e.id==='a').text,'Pictures');
- const href=page.locator('#index-link-list [data-index-id=a] input').nth(1);await href.fill('javascript:alert(1)');await href.press('Tab');
+ assert.equal((await state(page)).page.index.labels.a.name,'Pictures');
+ assert.equal((await state(page)).page.elements.find(e=>e.id==='a').text,'Art','index labels leave canvas text untouched');
+ const code=page.locator('#index-link-list [data-index-id=a] [data-label-field=code]');
+ await code.fill('00a');await code.press('Tab');await saved(page);assert.equal((await state(page)).page.index.labels.a.code,'00a');
+ await page.locator('#undo').click();await saved(page);assert.equal((await state(page)).page.index.labels.a.code,'01');
+ await page.locator('#redo').click();await saved(page);assert.equal((await state(page)).page.index.labels.a.code,'00a');
+ await code.fill('oops');await code.press('Tab');assert.equal((await state(page)).page.index.labels.a.code,'00a');
+ const href=page.locator('#index-link-list [data-index-id=a] input').nth(2);await href.fill('javascript:alert(1)');await href.press('Tab');
  assert.equal((await state(page)).page.elements.find(e=>e.id==='a').href,'/personal/#/art');
  assert.equal(await href.inputValue(),'/personal/#/art','invalid links are rejected and remain editable');
  await page.locator('#index-image').selectOption('other-photo');await saved(page);assert.equal((await state(page)).page.index.image,'other-photo');
@@ -44,6 +50,10 @@ module.exports=async({page,browser,origin,root})=>{
  await page.evaluate(()=>document.fonts.ready);assert.equal(await page.locator('#viewport').isVisible(),false);assert.equal((await state(page)).enabled,false);
  assert.equal(await page.locator('#reset-view').isVisible(),false);assert.equal(await page.locator('#world .object').count(),0);
  assert.equal(await page.locator('#index-page article[data-element-id=extra]').count(),1);
+ assert.equal(await page.locator('#index-page [data-element-id=a] .navigation-code').textContent(),'00a');
+ assert.equal(await page.getByRole('link',{name:'Pictures',exact:true}).getAttribute('aria-describedby') !== null,true);
+ const aligned=await page.locator('#index-page .navigation-code').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().right));
+ assert.ok(aligned.every(x=>Math.abs(x-aligned[0])<1));
  const nav=await page.locator('#index-page nav').boundingBox(),photo=await page.locator('.index-image').boundingBox();assert.ok(photo.x>nav.x+nav.width);
  const before=(await state(page)).camera;
  const handled=await page.locator('#index-page').evaluate(n=>{const e=new WheelEvent('wheel',{deltaY:-100,ctrlKey:true,bubbles:true,cancelable:true});n.dispatchEvent(e);return e.defaultPrevented;});

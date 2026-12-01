@@ -24,6 +24,8 @@ module.exports=async({page,browser,origin,root})=>{
  await page.evaluate(async()=>{window.originalPhoto=document.querySelector('[data-id=photo]');const a=await(await import('/personal/client/main.js')).ready;a.camera.pan(100000,-100000);});
  assert.deepEqual((await state(page)).camera,s.fit,'no roaming at fitted zoom');
  const nav=await page.locator('#view-navigation').boundingBox(),viewport=await page.locator('#viewport').boundingBox();assert.ok(nav.x>=viewport.x+viewport.width);
+ assert.equal(await page.locator('#view-navigation p').textContent(),'@views');
+ assert.deepEqual(await page.locator('#view-navigation .navigation-code').allTextContents(),['00','01','02']);
  await page.locator('[data-id=photo] img').hover();assert.equal(await page.locator('[data-id=photo] img').evaluate(n=>getComputedStyle(n).transform),'none');
  await page.locator('[data-id=photo] .content').click();assert.equal(await page.locator('#focus-view').evaluate(n=>n.open),true);await page.keyboard.press('Escape');assert.deepEqual((await state(page)).camera,s.camera);
  // Pixel inspection in letterboxing: partial objects and overflowing text must
@@ -86,7 +88,7 @@ module.exports=async({page,browser,origin,root})=>{
 module.exports.static=async({page,origin,base})=>{
  await page.goto(origin+base+'?edit5500#/view-index');await ready(page);assert.equal(await page.locator('#editor-tools').count(),0);
  await page.getByRole('link',{name:'See sketches',exact:true}).click();await ready(page);
- assert.equal(new URL(page.url()).hash,'#/view-index/view-check?view=sketches');assert.equal(await page.locator('#view-navigation [aria-current]').textContent(),'sketches');
+ assert.equal(new URL(page.url()).hash,'#/view-index/view-check?view=sketches');assert.equal(await page.locator('#view-navigation [aria-current] .navigation-name').textContent(),'sketches');
  assert.equal((await page.request.get(origin+base+'client/view-editor.js')).status(),404);
  assert.equal(await page.locator('.view-rect').count(),0);
 };

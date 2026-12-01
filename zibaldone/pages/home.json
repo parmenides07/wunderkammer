@@ -76,5 +76,16 @@
       "font": "mono",
       "fontSize": 7
     }
-  ]
+  ],
+  "mode": "index",
+  "index": {
+    "heading": "title",
+    "intro": "c817527a-76e6-4b81-9fc5-3825dc7f657c",
+    "links": [
+      "next",
+      "115d77eb-d43f-4de5-a197-df7a90e930a1",
+      "141448d9-2676-485e-8a72-efa382497628"
+    ],
+    "image": "36d91aef-3b67-4fda-a1d0-df03b548596e"
+  }
 }

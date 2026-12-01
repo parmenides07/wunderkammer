@@ -1,6 +1,6 @@
-import { pageMode, suggestIndex, indexLayout, indexImage } from './index-layout.js';
+import { pageMode, suggestIndex, indexLayout, indexImage, navigationLabel, validIndexCode } from './index-layout.js';
 
-export function mountIndexEditor({ app, change, textInput, textEnd, report }) {
+export function mountIndexEditor({ app, change, labelInput, textInput, textEnd, report }) {
   const mode = document.querySelector('#page-mode'), panel = document.querySelector('#index-settings');
   const label = e => (e.text || e.label || e.alt || e.filename || e.id).slice(0, 75);
   const button = (text, action) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { try { action(); } catch (error) { report(error); } }; return b; };
@@ -30,7 +30,7 @@ export function mountIndexEditor({ app, change, textInput, textEnd, report }) {
     if (!force && panel.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) return;
     panel.replaceChildren();
     const help = document.createElement('p');
-    help.textContent = 'Review the suggested mapping. Coordinates stay untouched. Preview opens the responsive page after Saved.';
+    help.textContent = 'Index names and hex codes are independent of canvas text. Dots resize automatically. Preview after Saved.';
     panel.append(help);
     const m = app.page.index || suggestIndex(app.page);
     const row = title => { const div = document.createElement('div'); div.className = 'index-setting'; const span = document.createElement('span'); span.textContent = title; div.append(span); panel.append(div); return div; };
@@ -55,7 +55,24 @@ export function mountIndexEditor({ app, change, textInput, textEnd, report }) {
     for (const [i, id] of m.links.entries()) {
       const e = app.page.elements.find(e => e.id === id); if (!e) continue;
       const entry = document.createElement('div'); entry.className = 'tool-row'; entry.dataset.indexId = id;
-      entry.append(input(e,'text'), input(e,'href'));
+      const initial = navigationLabel(e.text, i, m.labels && Object.hasOwn(m.labels, id) ? m.labels[id] : undefined);
+      for (const field of ['name','code']) {
+        const control = document.createElement('input'); control.value = initial[field]; control.dataset.labelField = field;
+        control.setAttribute('aria-label', `${field === 'name' ? 'Name' : 'Hex code'} for ${initial.name}`);
+        if (field === 'code') { control.className = 'index-code'; control.title = 'Hexadecimal ordering code; leading zeros are preserved'; }
+        control.oninput = () => {
+          const value = control.value;
+          const valid = field === 'name' ? !!value.trim() && value.length <= 1000 : validIndexCode(value);
+          control.setCustomValidity(valid ? '' : field === 'name' ? 'Enter a name (up to 1000 characters).' : 'Use hexadecimal digits, optionally prefixed with 0x.');
+          if (valid) labelInput(() => {
+            const labels = mapping().labels ||= {};
+            Object.defineProperty(labels, id, { value: { ...(Object.hasOwn(labels, id) ? labels[id] : { name: initial.name, code: initial.code }), [field]: value }, enumerable: true, writable: true, configurable: true });
+          });
+        };
+        control.onchange = () => { if (!control.checkValidity()) { report(new Error(control.validationMessage)); refresh(true); } else textEnd(); };
+        entry.append(control);
+      }
+      entry.append(input(e,'href'));
       const up = button('Up', () => mutate(() => { const links = mapping().links; [links[i-1],links[i]] = [links[i],links[i-1]]; })); up.disabled = i === 0;
       const down = button('Down', () => mutate(() => { const links = mapping().links; [links[i+1],links[i]] = [links[i],links[i+1]]; })); down.disabled = i === m.links.length - 1;
       entry.append(up,down,button('Remove from index', () => mutate(() => { const m = mapping(); m.links = m.links.filter(value => value !== id); m.hidden = [...(m.hidden || []), id]; })));

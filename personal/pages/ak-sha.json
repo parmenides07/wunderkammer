@@ -112,7 +112,7 @@
       "x": -9,
       "y": 93,
       "width": 27,
-      "height": 57,
+      "height": 18,
       "text": "I intend to pursue research a bit more passively as I do have other things on my plate. The biggest thing I must do is embark on a journey of understanding that which exists. I will be reading and familiarzing myself with the following \n\n1. E. F. Codd - A Relational Model of Data for Large Shared Data Banks\n2. RDF (Resource Description Framework)\n3. Souffle Datalog\n4. Foundations of Databases by Abiteboul, Hull, Vianu\n5. Structure and Intepretation of Computer Programs - Chapter 4\n6. Programming Languages: Application and Intepretation by Shriram K. \n\nIn the process of this, I intend to be making little \"trinkets\" and teeny little programs to both bring forth a fraction of the Astral and also apply what I learned. ",
       "font": "xanh",
       "fontSize": 18
@@ -134,8 +134,8 @@
       "x": 20,
       "y": 93,
       "width": 27,
-      "height": 11,
-      "text": "My guiding research questions with this project is the following: \n\n\"How can information exist independetly of any single organization, while supporting arbitrarily many relationships and interpretations?\" \n\n\"What minimal computational model would let those relationships and interpretations be constructed, queried, composed, and manipulated?\"\n\n\"How can unexpected structure and interpretation be discovered and experience from the relationshins within a body of information?\" ",
+      "height": 17,
+      "text": "My guiding research questions with this project is the following: \n\n\"How can information exist independetly of any single organization, while supporting arbitrarily many relationships and interpretations?\" \n\n\"What minimal computational model would let those relationships and interpretations then be constructed, queried for, composed, and manipulated?\"\n\n\"How can new structure and some interpretation be discovered and experienced from the relationshins within some body of information?\" \n\nmoreover:\nHow can information and its relationships be described independently of any particular organization, so that different organizations can be constructed and manipulated according to context? I may actually use zibaldone as the first exploration of this idea.",
       "font": "xanh",
       "fontSize": 18
     },
@@ -154,7 +154,7 @@
       "id": "66dc06b9-fd16-4fd1-8d44-cd458a4b71ad",
       "type": "text",
       "x": 20,
-      "y": 107,
+      "y": 113,
       "width": 27,
       "height": 11,
       "text": "1. Generality: \n2. Relational Organization\n3. Derivation: Existing structure and organization should make discovering and computing new relationships and structure possible. Perhaps the structure can grow to give itself life and dynamism. \n4. Extensibility: Users should be able to independently construc ttheir own representations, operations, and ways of interacting with Akasha being the underlying engine of this. ",
@@ -165,7 +165,7 @@
       "id": "37af4c03-58be-4d4d-b197-062fbbbd8b9b",
       "type": "text",
       "x": 20,
-      "y": 105,
+      "y": 111,
       "width": 19,
       "height": 5,
       "text": "Fundamentals of Akasha ",
@@ -410,6 +410,17 @@
       "font": "xanh",
       "fontSize": 18,
       "zIndex": -2
+    },
+    {
+      "id": "b2258499-bded-405a-862f-4e4e0921ffda",
+      "type": "text",
+      "x": 28,
+      "y": 107,
+      "width": 12,
+      "height": 5,
+      "text": "",
+      "font": "xanh",
+      "fontSize": 18
     }
   ]
 }

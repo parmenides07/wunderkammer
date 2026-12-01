@@ -97,7 +97,7 @@ body:not(.editing) .object[data-interactive=false] > .content { cursor: default;
 }
 #breadcrumbs ol { display: flex; width: max-content; list-style: none; margin: 0; padding: 0; }
 #breadcrumbs li { display: flex; align-items: center; }
-#breadcrumbs .trail-separator { padding: 0 8px; color: #777; }
+#breadcrumbs .trail-separator { padding: 0; color: #777; }
 #breadcrumbs a { text-decoration: none; }
 #breadcrumbs a:focus-visible { color: #a33a32; outline: none; }
 #breadcrumbs [aria-current=page] { color: #777; }
@@ -143,14 +143,20 @@ body:has(#focus-view[open]) #breadcrumbs { visibility: hidden; }
 #reset-view { position: fixed; bottom: 12px; right: 12px; padding: 8px; min-height: 36px; border: 0; background: #fff; font-size: 12px; }
 body:has(#focus-view[open]) #reset-view { visibility: hidden; }
 body.index-mode { height: auto; min-height: 100%; overflow: auto; }
-#index-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; padding: calc(var(--trail-height) + 3rem) clamp(20px, 5vw, 80px) 4rem; max-width: 1200px; }
+/* Index typography follows the viewport, independently of saved canvas sizes. */
+#index-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; padding: calc(var(--trail-height) + 3rem) clamp(20px, 5vw, 80px) 4rem; max-width: 1200px; font-size: clamp(1.0625rem, .9375rem + .35vw, 1.375rem); }
 #index-page.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 #index-page > *, #index-page article { min-width: 0; overflow-wrap: anywhere; }
-#index-page h1 { font-weight: normal; margin: 0 0 1.5rem; white-space: pre-wrap; }
+#index-page h1 { font-size: clamp(2.25rem, 1.25rem + 3vw, 4.5rem); font-weight: normal; margin: 0 0 1.5rem; white-space: pre-wrap; }
 #index-page p { margin: 0 0 1.5rem; white-space: pre-wrap; }
 #index-page nav ol { list-style: none; margin: 0; padding: 0; }
-#index-page nav li { margin: 0 0 .6rem; white-space: pre-wrap; }
+#index-page nav li { font-size: clamp(1.125rem, .875rem + 1vw, 1.75rem); margin: 0 0 .6rem; white-space: pre-wrap; }
+.navigation-entry { display: flex; align-items: baseline; gap: .2em; min-width: 0; }
+.navigation-name { min-width: 0; overflow-wrap: anywhere; }
+.navigation-dots { flex: 1 1 1ch; min-width: 1ch; overflow: hidden; white-space: nowrap; }
+.navigation-code { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #index-page img, #index-page video { display: block; width: auto; height: auto; max-width: 100%; max-height: none; object-fit: contain; }
+#index-page .index-image img { width: 100%; }
 #index-page .index-extras { grid-column: 1 / -1; display: grid; gap: 2rem; }
 #index-page .content { min-height: 0; height: auto; }
 #index-page .document { overflow: visible; }
@@ -161,8 +167,8 @@ body.index-mode { height: auto; min-height: 100%; overflow: auto; }
 @media (max-width: 640px) { #index-page.has-image { grid-template-columns: minmax(0, 1fr); } }
 
 #view-navigation { padding: 20px 16px 60px; overflow: auto; font-size: 14px; }
-#view-navigation p { margin: 0 0 12px; }
-#view-navigation a { display: block; width: fit-content; max-width: 100%; padding: 6px 0; overflow-wrap: anywhere; }
+#view-navigation p { margin: 0 0 12px; font-family: Baskerville, 'Baskerville Old Face', 'Palatino Linotype', 'Book Antiqua', Georgia, serif; font-size: clamp(1.75rem, 1.125rem + 1.75vw, 2.625rem); line-height: 1.1; }
+#view-navigation a { display: flex; width: 100%; max-width: 100%; padding: 6px 0; overflow-wrap: anywhere; }
 #view-navigation [aria-current] { color: #777; }
 #view-navigation a:focus-visible { color: #a33a32; }
 @media (hover: hover) { #view-navigation a:hover { color: #a33a32; } }
@@ -172,5 +178,5 @@ body:has(#focus-view[open]) #view-navigation { visibility: hidden; }
   #canvas-shell.has-views #viewport { grid-row: 2; }
   #view-navigation { grid-row: 1; max-height: 30dvh; padding: 8px 16px; }
   #view-navigation p { margin: 0 0 4px; }
-  #view-navigation a { display: inline-block; margin-right: 18px; padding: 8px 0; }
+  #view-navigation a { display: inline-flex; width: min(100%, 22ch); margin-right: 18px; padding: 8px 0; vertical-align: top; }
 }

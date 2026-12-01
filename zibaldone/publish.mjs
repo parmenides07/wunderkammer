@@ -72,7 +72,7 @@ export async function publishContent(root, progress = () => {}, run = runGit, { 
     const checkIndex = async () => {
       if ((await git(['ls-files', '--unmerged', '-z'])).length) fail('Resolve the Git index conflicts in a terminal before publishing.');
       const staged = names(await git(['diff', '--cached', '--name-only', '--no-renames', '-z']));
-      if (!all && staged.some(name => !contentPath(name))) fail('Unrelated staged changes exist. Commit or unstage them in a terminal; Content only publishes zibaldone/pages/, zibaldone/assets/, and generated personal/.');
+      if (!all && staged.some(name => !contentPath(name))) fail('Unrelated staged changes exist. Choose All changes beside Publish to include them, or commit/unstage them separately. Content only publishes zibaldone/pages/, zibaldone/assets/, and generated personal/.');
     };
     await checkIndex();
     let remote, ref, tracking;
@@ -94,7 +94,7 @@ export async function publishContent(root, progress = () => {}, run = runGit, { 
     if (!all) {
       const sourceChanges = names(await git(['diff', '--name-only', '-z', 'HEAD', '--', 'zibaldone']));
       sourceChanges.push(...names(await git(['ls-files', '--others', '--exclude-standard', '-z', '--', 'zibaldone'])));
-      if (sourceChanges.some(name => !contentPath(name))) fail('Zibaldone application or configuration files have uncommitted changes. Commit and push application code separately in Git.');
+      if (sourceChanges.some(name => !contentPath(name))) fail('Zibaldone application or configuration files have uncommitted changes. Choose All changes beside Publish to include code, configuration, and content.');
     }
     const working = await git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', ...scopePaths]);
     const ahead = Number((await git(['rev-list', '--count', `${tracking}..${head}`])).trim());
@@ -108,7 +108,7 @@ export async function publishContent(root, progress = () => {}, run = runGit, { 
     catch { fail('The remote branch has advanced or diverged. Fetch and reconcile it manually, then retry. Publish never pulls, rebases, or force pushes.'); }
     // A push also carries earlier commits. Only All changes includes code commits.
     const unpushed = names(await git(['log', '--format=', '--name-only', '--no-renames', '-z', `${remoteHead}..${head}`])).map(name => name.replace(/^\n+/, ''));
-    if (!all && unpushed.some(name => name && !contentPath(name))) fail('This branch has unpushed commits outside the content folders. Push those commits manually first.');
+    if (!all && unpushed.some(name => name && !contentPath(name))) fail('This branch has unpushed commits outside the content folders. Choose All changes beside Publish to include them, or push those commits manually first.');
 
     const checkBranch = async expected => {
       if ((await git(['symbolic-ref', '--quiet', '--short', 'HEAD'])).trim() !== branch ||

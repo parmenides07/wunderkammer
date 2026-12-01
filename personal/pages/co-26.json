@@ -25,7 +25,7 @@
       "y": -6,
       "width": 5,
       "height": 4,
-      "text": "chunked according to topic, number corresponds to chronological relevancy",
+      "text": "I love studying abstraction and observing it alive. Chunked according to topic, number corresponds to chronological relevancy",
       "font": "mono",
       "fontSize": 9
     },
@@ -97,6 +97,31 @@
       "font": "mono",
       "fontSize": 16,
       "href": "/personal/#/ak-sha"
+    },
+    {
+      "id": "3bd0ece0-22b3-4aab-870e-2daa23efcb98",
+      "type": "text",
+      "x": -19,
+      "y": -11,
+      "width": 12,
+      "height": 5,
+      "text": "@Sci_Cmp",
+      "font": "baskerville",
+      "fontSize": 26
     }
-  ]
+  ],
+  "mode": "index",
+  "index": {
+    "heading": "3bd0ece0-22b3-4aab-870e-2daa23efcb98",
+    "intro": "dba1caf3-de8a-46c0-b48a-e03166aae41b",
+    "links": [
+      "0bb441f7-0117-4138-bae9-f46bb4d1928d",
+      "c9b7a48a-a076-4d17-83b7-c390d6dd928d",
+      "18910c28-4a2f-4162-b39f-40480738a2f0",
+      "72f0645a-072d-43ec-9f30-bba2cebce086",
+      "e25a3ef2-58e5-40c8-b444-7e43ee5e31a1"
+    ],
+    "image": "a94fe1b0-684b-4aed-ad76-031a60306d20",
+    "hidden": []
+  }
 }
