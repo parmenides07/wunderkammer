@@ -124,8 +124,8 @@ module.exports.local = async ({ browser, origin, root }) => {
     const page = await mobile.newPage(); await page.goto(origin + '/personal/#/art'); await canvasReady(page); await ready(page);
     for (let i = 0; i < slugs.length - 1; i++) await follow(page, 'next');
     const metrics = await page.locator('#breadcrumbs').evaluate(n => ({ height: n.clientHeight, width: n.clientWidth, scroll: n.scrollWidth, y: n.getBoundingClientRect().y }));
-    assert.equal(metrics.height, 30); assert.equal(metrics.y, 0); assert.ok(metrics.scroll > metrics.width);
-    assert.equal((await page.locator('#viewport').boundingBox()).y, 30);
+    assert.equal(metrics.height, 36); assert.equal(metrics.y, 0); assert.ok(metrics.scroll > metrics.width);
+    assert.equal((await page.locator('#viewport').boundingBox()).y, 36);
     const before = await camera(page), cdp = await mobile.newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 50, y: 15, id: 1 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300, y: 15, id: 1 }] });

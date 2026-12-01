@@ -26,7 +26,7 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-:root { --trail-height: 30px; color-scheme: light; font-family: 'Xanh Mono', 'Courier New', monospace; color: #111; background: #fff; }
+:root { --trail-height: 36px; color-scheme: light; font-family: 'Xanh Mono', 'Courier New', monospace; color: #111; background: #fff; }
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 100%; height: 100%; }
 body { overflow: hidden; }
@@ -87,11 +87,11 @@ body:not(.editing) .object[data-interactive=false] > .content { cursor: default;
 .focus-text { max-width: 68ch; margin: 0 auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .focus-image { min-height: calc(100% - 1px); display: flex; align-items: center; justify-content: center; }
 .focus-image img { max-width: 100%; max-height: calc(100dvh - 108px); object-fit: contain; }
-#notice { position: fixed; top: 30px; left: 30px; max-width: calc(100vw - 60px); font-size: 14px; }
+#notice { position: fixed; top: var(--trail-height); left: 30px; max-width: calc(100vw - 60px); font-size: 14px; }
 
 #breadcrumbs {
   position: fixed; inset: 0 0 auto; height: var(--trail-height); z-index: 1;
-  background: #fff; padding: 0 12px; font: 11px/30px 'Xanh Mono', 'Courier New', monospace;
+  background: #fff; padding: 0 12px; font: 13px/var(--trail-height) 'Xanh Mono', 'Courier New', monospace;
   overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none;
   touch-action: pan-x pinch-zoom; overscroll-behavior-x: contain;
 }
@@ -167,7 +167,6 @@ body.index-mode { height: auto; min-height: 100%; overflow: auto; }
 @media (max-width: 640px) { #index-page.has-image { grid-template-columns: minmax(0, 1fr); } }
 
 #view-navigation { padding: 20px 16px 60px; overflow: auto; font-size: 14px; }
-#view-navigation p { margin: 0 0 12px; font-family: Baskerville, 'Baskerville Old Face', 'Palatino Linotype', 'Book Antiqua', Georgia, serif; font-size: clamp(1.75rem, 1.125rem + 1.75vw, 2.625rem); line-height: 1.1; }
 #view-navigation a { display: flex; width: 100%; max-width: 100%; padding: 6px 0; overflow-wrap: anywhere; }
 #view-navigation [aria-current] { color: #777; }
 #view-navigation a:focus-visible { color: #a33a32; }
@@ -177,6 +176,5 @@ body:has(#focus-view[open]) #view-navigation { visibility: hidden; }
   #canvas-shell.has-views { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #canvas-shell.has-views #viewport { grid-row: 2; }
   #view-navigation { grid-row: 1; max-height: 30dvh; padding: 8px 16px; }
-  #view-navigation p { margin: 0 0 4px; }
   #view-navigation a { display: inline-flex; width: min(100%, 22ch); margin-right: 18px; padding: 8px 0; vertical-align: top; }
 }

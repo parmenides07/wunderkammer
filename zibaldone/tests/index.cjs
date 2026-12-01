@@ -78,7 +78,7 @@ module.exports=async({page,browser,origin,root})=>{
   await page.evaluate(async zoom=>{const a=await(await import('/personal/client/main.js')).ready;a.camera.set({...a.camera.fit,zoom});},zoom);
   const result=await page.evaluate(async()=>{
    const a=await(await import('/personal/client/main.js')).ready,{screenToWorld}=await import('/personal/client/model.js');const p={x:a.camera.size.width/2,y:a.camera.size.height/2};
-   const before=screenToWorld(p,a.camera.value,a.camera.size),previous=a.camera.value.zoom;a.viewport.dispatchEvent(new WheelEvent('wheel',{clientX:p.x,clientY:p.y+30,deltaY:-40,ctrlKey:true,bubbles:true,cancelable:true}));
+   const before=screenToWorld(p,a.camera.value,a.camera.size),previous=a.camera.value.zoom,r=a.viewport.getBoundingClientRect();a.viewport.dispatchEvent(new WheelEvent('wheel',{clientX:p.x+r.x,clientY:p.y+r.y,deltaY:-40,ctrlKey:true,bubbles:true,cancelable:true}));
    return {before,previous,after:screenToWorld(p,a.camera.value,a.camera.size),zoom:a.camera.value.zoom};
   });
   assert.ok(Math.abs(result.zoom-Math.min(8,result.previous*Math.exp(.12)))<1e-9);assert.ok(Math.abs(result.before.x-result.after.x)<1e-8);assert.ok(Math.abs(result.before.y-result.after.y)<1e-8);

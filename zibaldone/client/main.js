@@ -143,7 +143,6 @@ export class Space {
     const multiple = (this.page.views?.length || 0) > 1;
     nav.hidden = !multiple; shell.classList.toggle('has-views', multiple); nav.replaceChildren();
     if (multiple) {
-      const heading = document.createElement('p'); heading.textContent = '@views'; nav.append(heading);
       for (const [position, v] of this.page.views.entries()) {
         const link = document.createElement('a'); setNavigationLabel(link, { name: v.name, code: hexOrder(position) });
         link.href = routeURL(this.trail.ids, this.base, false, v.id);

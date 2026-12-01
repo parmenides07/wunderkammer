@@ -352,8 +352,8 @@ an overview or constrain the existing inspection camera.
 
 For multiple views, plain text links appear on the right on desktop and above
 the composition at 640px and below. A single view has no redundant view list.
-The smaller responsive Baskerville heading reads `@views`; links use short dotted
-leaders and zero-based hexadecimal order labels. These labels do not change view
+The list has no visible heading; links use short dotted leaders and zero-based
+hexadecimal order labels. These labels do not change view
 IDs or addresses, and update when views are reordered.
 Focus/maximize remains a separate complete-object reader with the existing Close
 control; closing it restores the underlying view and camera.
