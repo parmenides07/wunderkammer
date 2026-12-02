@@ -19,15 +19,17 @@ function checkViews(root){
  const curated=createContentModel(manifest,'professional',config),publicModel=createContentModel(manifest,'public',config);
  for(const page of publicModel.pages.filter(p=>!curated.bySlug.has(p.slug))){expect(views.personalFallback(manifest,page.slug,config)===page.slug,`missing personal fallback ${page.slug}`);for(const [alias,slug] of Object.entries(manifest.aliases))if(slug===page.slug)expect(views.personalFallback(manifest,alias,config)===slug,`missing legacy fallback ${alias}`);}
  expect(views.personalFallback(manifest,'nonexistent-route')===null,'unknown route should remain a 404');
- const rootShell=fs.readFileSync(path.join(root,'index.html'),'utf8'),personal=fs.readFileSync(path.join(root,'personal/index.html'),'utf8'),alias=fs.readFileSync(path.join(root,'work/index.html'),'utf8');
+ const rootShell=fs.readFileSync(path.join(root,'index.html'),'utf8'),personal=fs.readFileSync(path.join(root,'personal/index.html'),'utf8'),work=fs.readFileSync(path.join(root,'work/index.html'),'utf8');
  expect(!rootShell.includes('noindex'),'root must remain indexable');
  expect(personal.includes('src="/personal/client/main.js"'),'personal must load the spatial renderer');
  expect(!personal.includes('src="js/main.js"')&&!personal.includes('generated/site.css'),'personal must be isolated from professional CSS/runtime');
  expect(personal.includes('name="robots" content="noindex,follow"')===!!config.views?.personal?.noindex,'personal robots setting mismatch');
- expect(rootShell.includes('src="js/views.js"'),'professional entry shell missing view resolver');
- const redirect=alias.match(/<script>([\s\S]*?)<\/script>/)?.[1];
- expect(!!redirect,'work redirect missing');
- if(redirect)for(const entry of ['work/','work/index.html']){let destination;const location={href:`https://example.test/site/${entry}?from=cv#/projects/akashom`,search:'?from=cv',hash:'#/projects/akashom',replace:value=>destination=value};vm.runInNewContext(redirect,{URL,location});expect(destination==='https://example.test/site/?from=cv#/projects/akashom','work alias loses route/query or base path');}
+ expect(!rootShell.includes('src="js/main.js"')&&!rootShell.includes('generated/site.css'),'entry notice must not load the professional UI');
+ expect(rootShell.includes('href="work/#/home"')&&rootShell.includes('href="personal/"'),'entry choices are missing');
+ expect(work.includes('src="js/views.js"')&&work.includes('<base href="../">'),'professional entry shell missing runtime or asset base');
+ const redirect=rootShell.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+ expect(!!redirect,'legacy root-route forwarding missing');
+ if(redirect)for(const entry of ['', 'index.html']){let destination;const location={href:`https://example.test/site/${entry}?from=cv#/projects/akashom`,search:'?from=cv',hash:'#/projects/akashom',replace:value=>destination=value};vm.runInNewContext(redirect,{URL,location});expect(destination==='https://example.test/site/work/?from=cv#/projects/akashom','root bookmark loses route/query or base path');location.hash='';destination=null;vm.runInNewContext(redirect,{URL,location});expect(destination===null,'root without a hash must show the notice');}
  return errors;
 }
 module.exports={checkViews};

@@ -154,15 +154,13 @@ async function build(root = __dirname) {
       (personal&&settings.noindex?`\n  <meta name="robots" content="noindex,follow">`:'');
     return html.replace('<head>','<head>'+metadata+(personal?'\n  <base href="../">':''));
   }
-  fs.writeFileSync(path.join(root,'index.html'),entryShell(views.root||{}));
+  fs.writeFileSync(path.join(root,'index.html'),fs.readFileSync(path.join(__dirname,'entry.shell.html'),'utf8'));
   // Personal has its own renderer and assets; never regenerate the old shared shell.
   if (fs.existsSync(path.join(root, 'zibaldone/build.mjs')))
     await (await import('./zibaldone/build.mjs')).build({ source: path.join(root, 'zibaldone'), output: path.join(root, 'personal'), basePath: '/personal/' });
   fs.mkdirSync(path.join(root,'work'),{recursive:true});
-  fs.writeFileSync(path.join(root,'work/index.html'),`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,follow"><title>Param Ghetia</title>
-<script>const target=new URL('../',location.href);target.search=location.search;target.hash=location.hash;location.replace(target.href);</script>
-</head><body><p>This view has moved to <a href="../">Param Ghetia’s homepage</a>.</p></body></html>\n`);
+  // Keep the original professional UI intact behind the root entry notice.
+  fs.writeFileSync(path.join(root,'work/index.html'),entryShell(views.root||{}).replace('<head>','<head>\n  <base href="../">'));
   console.log(`manifest.json generated: ${manifest.pages.length} published pages`);
   return manifest;
 }

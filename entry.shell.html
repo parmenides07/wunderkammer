@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="This website is undergoing major changes. Continue to the original site or visit the personal site.">
+  <title>Param Ghetia</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100svh; padding: 24px; display: grid; place-items: center; background: #fff; color: #111; font: clamp(18px, 1rem + .5vw, 24px)/1.5 Baskerville, 'Baskerville Old Face', 'Palatino Linotype', 'Book Antiqua', Georgia, serif; text-align: center; }
+    main { max-width: 42rem; }
+    p { margin: 0; }
+    p + p { margin-top: .5em; }
+    a { color: inherit; text-underline-offset: .15em; }
+    a:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+  </style>
+  <script>
+    // Existing professional bookmarks keep their page and query string.
+    if (location.hash) {
+      const target = new URL('work/', location.href);
+      target.search = location.search;
+      target.hash = location.hash;
+      location.replace(target.href);
+    }
+  </script>
+</head>
+<body>
+  <main>
+    <p>The website is undergoing major changes and is severely outdated.</p>
+    <p><a href="work/#/home">Enter anyway</a> or <a href="personal/">visit personal site</a>.</p>
+  </main>
+</body>
+</html>

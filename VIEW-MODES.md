@@ -1,5 +1,10 @@
 # Curated root and personal view
 
+Historical implementation notes: the root now shows an entry notice, the original
+professional site lives at `/work/`, and `/personal/` runs Zibaldone. See
+[README.md](README.md) for current routes and commands. The receipt behavior
+described below still applies to the professional site.
+
 This pass changes only entry views and mobile receipt controls/rhythm. No deployment, prose changes, content moves, desktop receipt geometry changes, navigation-row changes or image-pipeline changes.
 
 ## Entry behavior

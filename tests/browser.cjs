@@ -28,6 +28,31 @@ const model = require('../js/content').createContentModel(manifest, 'professiona
       const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: width < 900, hasTouch: width < 900 });
       const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
       const open = async slug => { await page.goto(base + '/#/' + slug); await page.waitForFunction(id => document.querySelector('.content')?.dataset.pageId === id, model.resolve(slug).id); };
+      await page.goto(base + '/');
+      assert.equal(await page.locator('main p').first().textContent(), 'The website is undergoing major changes and is severely outdated.');
+      assert.equal(await page.locator('a').count(), 2);
+      assert.equal(await page.locator('.content,#viewport,#editor-tools').count(), 0);
+      const notice = await page.locator('main').boundingBox();
+      assert.ok(Math.abs(notice.x + notice.width / 2 - width / 2) < 1);
+      assert.ok(Math.abs(notice.y + notice.height / 2 - 450) < 1);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)');
+      assert.match(await page.evaluate(() => getComputedStyle(document.body).fontFamily), /^Baskerville/);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.screenshot({ path: `/tmp/wunderkammer-entry-${width}.png` });
+      await page.getByRole('link', { name: 'Enter anyway', exact: true }).focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.querySelector('.content')?.dataset.pageId === 'home-professional');
+      assert.equal(new URL(page.url()).pathname, '/work/');
+      await page.reload(); await page.waitForFunction(() => document.querySelector('.content')?.dataset.pageId === 'home-professional');
+      await page.goBack(); await page.waitForSelector('a[href="personal/"]');
+      await page.getByRole('link', { name: 'visit personal site', exact: true }).click();
+      await page.waitForFunction(() => document.documentElement.dataset.slug === 'home');
+      assert.equal(new URL(page.url()).pathname, '/personal/');
+      await page.goto(base + '/?from=cv#/projects/zion');
+      await page.waitForFunction(id => document.querySelector('.content')?.dataset.pageId === id, model.resolve('projects/zion').id);
+      assert.equal(new URL(page.url()).pathname, '/work/');
+      assert.equal(new URL(page.url()).search, '?from=cv');
+      assert.equal(new URL(page.url()).hash, '#/projects/zion');
       for (const entry of model.pages) {
         await open(entry.slug);
         assert.equal(await page.locator('.doc-header h2').textContent(), entry.title);
@@ -44,7 +69,7 @@ const model = require('../js/content').createContentModel(manifest, 'professiona
       // Old archive URL gets an explanation, never invented canvas content.
       await page.goto(base + '/personal/#/notes/philosophy/maximalist-soul-driver'); await page.waitForSelector('#notice:not([hidden])');
       assert.match(await page.locator('#notice').textContent(), /not been migrated/);
-      await page.getByRole('link', { name: 'Open home', exact: true }).click(); await page.waitForSelector('.object');
+      await page.getByRole('link', { name: 'Open home', exact: true }).click(); await page.waitForFunction(() => document.documentElement.dataset.slug === 'home');
       assert.equal(new URL(page.url()).hash, '#/home');
       assert.equal(await page.locator('.content-text,.card-panel').count(), 0);
       await page.goto(base + '/personal/?edit5500#/home/art'); await page.waitForSelector('[data-id]');
@@ -57,8 +82,13 @@ const model = require('../js/content').createContentModel(manifest, 'professiona
       await page.screenshot({ path: `/tmp/wunderkammer-personal-${width}.png` });
       await context.close();
     }
+    const noScript = await browser.newContext({ javaScriptEnabled: false });
+    const notice = await noScript.newPage(); await notice.goto(base + '/');
+    assert.equal(await notice.getByRole('link', { name: 'Enter anyway', exact: true }).getAttribute('href'), 'work/#/home');
+    assert.equal(await notice.getByRole('link', { name: 'visit personal site', exact: true }).getAttribute('href'), 'personal/');
+    await noScript.close();
     for (const url of ['/personal/client/editor.js','/personal/client/editor.css','/zibaldone/client/editor.js','/_zibaldone/api/publish','/_zibaldone/api/pages']) assert.equal((await fetch(base + url)).status,404);
     assert.deepEqual(errors, []);
-    console.log(`Professional regression passed: ${model.pages.length} pages at desktop/mobile, navigation/history, work redirect, isolated personal hash routes, fallback, assets and production exclusion.`);
+    console.log(`Professional regression passed: minimal entry and both links, ${model.pages.length} pages at desktop/mobile, navigation/history, legacy redirects, isolated personal hash routes, fallback, assets and production exclusion.`);
   } finally { await browser?.close(); if (server) await new Promise(r => server.close(r)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
