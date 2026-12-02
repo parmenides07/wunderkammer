@@ -9,8 +9,8 @@
     {
       "id": "a9ace3cb-fd63-446a-825a-ea2e04ed282b",
       "type": "text",
-      "x": 0,
-      "y": 0,
+      "x": 25.150416039755548,
+      "y": 0.676876482353781,
       "width": 12,
       "height": 11,
       "text": "Following the completion of my learning of \n\nI'm embarking upon bringing to fruition the thing I had been learning to build all this while: a computer that utilizes a non-traditional architecture. ",
@@ -20,8 +20,8 @@
     {
       "id": "1c57f997-5c94-4775-9e01-73b07cefc611",
       "type": "text",
-      "x": 5,
-      "y": 1,
+      "x": 30.150416039755548,
+      "y": 1.676876482353781,
       "width": 7,
       "height": 3,
       "text": "digital logic and basic comp arch",
@@ -32,18 +32,19 @@
     {
       "id": "8e6edf26-f7f4-4990-afcb-1fb485932bc3",
       "type": "text",
-      "x": 0,
-      "y": 9,
-      "width": 12,
+      "x": 18.075207159187002,
+      "y": 9.940104982271366,
+      "width": 19,
       "height": 11,
       "text": "I'm not entirely sure what route I intend to go with this but I do have some fuzzy ideas in mind. The most clear idea is that I want to utilize geometric algebra to optimize either calculations or the encoding/transport of information. Thus, its clear I must dedicate myself to learning geometric algebra. This project is a elegant culmination of my interests (math, cs, ce) and allows me to learn fundamental aspects of them and build the first creation in the line of many.",
       "font": "xanh",
-      "fontSize": 18
+      "fontSize": 18,
+      "align": "right"
     },
     {
       "id": "b3525d73-50fd-4b0e-8594-4f68904cb72b",
       "type": "text",
-      "x": 15,
+      "x": 40,
       "y": 0,
       "width": 15,
       "height": 29,
@@ -52,36 +53,13 @@
       "fontSize": 18
     },
     {
-      "id": "e3f43e8b-9c5e-43c0-919c-90a0857e6149",
-      "type": "line",
-      "points": [
-        [
-          11.441859361241718,
-          24.936878266082527
-        ],
-        [
-          13.441859361241718,
-          24.936878266082527
-        ],
-        [
-          13.441859361241718,
-          0.9368782660825268
-        ],
-        [
-          14.441859361241718,
-          0.9368782660825268
-        ]
-      ],
-      "arrowhead": true
-    },
-    {
       "id": "77dfe482-ed5c-47b9-b79c-313726733eb0",
       "type": "file",
       "src": "/personal/assets/file-095e1a39-a286-4611-b793-55b499e10945.jpg",
       "filename": "51damuvmLvL._AC_UF1000,1000_QL80_.jpg",
       "plainText": false,
       "display": "render",
-      "x": 31,
+      "x": 56,
       "y": 0,
       "width": 20.183999999999997,
       "height": 29,
@@ -176,9 +154,9 @@
       "type": "text",
       "x": 30.626933152580918,
       "y": 32.73877944746474,
-      "width": 27.68292659413607,
+      "width": 43.83069308472293,
       "height": 18,
-      "text": "- I learned about span, linear combinations, and linear independence. I really love how intuitive this stuff is. Some things take a moment to digest but once you understand it it feels super natural. All of this stuff builds really nicely which I'm not sure is because of the material itself or because of the format of the textbook. It builds quite naturally though. The excercises were also a lot of fun. I wish I could put more written proofs below but I'm currently so slow at LaTeX so I have not really been writing in LaTeX even though I should. As difficulty of the excercises ramp up and proofs becmoe more complex though I will put more deliberate effort in typing up a clean LaTeX proof. ",
+      "text": "- I learned about span, linear combinations, linear independence, bases, coordinates, and dimensions. I really love how intuitive this stuff is. Some things take a moment to digest but once you understand it it feels super natural. All of this stuff builds really nicely which I'm not sure is because of the material itself or because of the format of the textbook. It builds quite naturally though. The excercises were also a lot of fun. I wish I could put more written proofs below but I'm currently so slow at LaTeX so I have not really been writing in LaTeX even though I should. As difficulty of the excercises ramp up and proofs becmoe more complex though I will put more deliberate effort in typing up a clean LaTeX proof. ",
       "font": "xanh",
       "fontSize": 18
     },
@@ -190,7 +168,7 @@
       "plainText": false,
       "display": "render",
       "x": 30.57516503202197,
-      "y": 44.020541660919115,
+      "y": 41.020541660919115,
       "width": 13.463219133613988,
       "height": 20.947388128915303,
       "font": "xanh",
@@ -204,9 +182,74 @@
       "plainText": false,
       "display": "render",
       "x": 44.147547854698146,
-      "y": 43.96957002850412,
+      "y": 40.96957002850412,
       "width": 14.585639848815935,
       "height": 21.515331810182843,
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "08a60993-aca8-419c-b696-20c168dd27ed",
+      "type": "file",
+      "src": "/personal/assets/file-c533b670-205c-4e86-bf68-c63d154cbbbc.png",
+      "filename": "Screenshot_20261202_183249.png",
+      "plainText": false,
+      "display": "render",
+      "x": 58.9234750920663,
+      "y": 40.48513653521716,
+      "width": 16.693004934565522,
+      "height": 21.481857933893373,
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "66ff84a8-27ef-4806-b7a8-a211fb137818",
+      "type": "line",
+      "points": [
+        [
+          37.607690846498755,
+          19.414115552078268
+        ],
+        [
+          38.607690846498755,
+          19.414115552078268
+        ],
+        [
+          38.607690846498755,
+          0.4141155520782682
+        ],
+        [
+          39.607690846498755,
+          0.4141155520782682
+        ]
+      ],
+      "arrowhead": true
+    },
+    {
+      "id": "7150e298-2f67-49a2-90e2-0dcb1e12b2e1",
+      "type": "file",
+      "src": "/personal/assets/file-e2b0b110-6174-47a8-b2c8-322155033f0e.jpg",
+      "filename": "5e24af30800aae54bc1c5edd4f918461.jpg",
+      "plainText": false,
+      "display": "render",
+      "x": 19,
+      "y": 21,
+      "width": 20,
+      "height": 8.479999999999999,
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "7561dfbb-5d6c-4d3c-b0fa-91398e350f79",
+      "type": "file",
+      "src": "/personal/assets/file-d56d48ed-c31a-44f2-92a9-0c9dc187b83b.jpg",
+      "filename": "51damuvmLvL._AC_UF1000,1000_QL80_.jpg",
+      "plainText": false,
+      "display": "render",
+      "x": 56,
+      "y": 0,
+      "width": 20,
+      "height": 28.73563218390805,
       "font": "xanh",
       "fontSize": 18
     }
@@ -215,17 +258,17 @@
     {
       "id": "b582620f-6e1b-4a62-8eb5-687bde62abb3",
       "name": "Preface and Purpose",
-      "x": -1,
-      "y": -1,
-      "width": 53,
-      "height": 31
+      "x": 17.302186488306702,
+      "y": -0.7743750796759183,
+      "width": 59.6978135116933,
+      "height": 30.77437507967592
     },
     {
       "id": "eedb22db-e7e8-4a89-9429-ae893bc5fa3f",
       "name": "Beginnings",
       "x": -2,
       "y": 30,
-      "width": 62,
+      "width": 79,
       "height": 37
     }
   ],
