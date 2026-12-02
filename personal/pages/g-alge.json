@@ -1,0 +1,233 @@
+{
+  "slug": "g-alge",
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "elements": [
+    {
+      "id": "a9ace3cb-fd63-446a-825a-ea2e04ed282b",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 11,
+      "text": "Following the completion of my learning of \n\nI'm embarking upon bringing to fruition the thing I had been learning to build all this while: a computer that utilizes a non-traditional architecture. ",
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "1c57f997-5c94-4775-9e01-73b07cefc611",
+      "type": "text",
+      "x": 5,
+      "y": 1,
+      "width": 7,
+      "height": 3,
+      "text": "digital logic and basic comp arch",
+      "font": "xanh",
+      "fontSize": 18,
+      "href": "/personal/#/home"
+    },
+    {
+      "id": "8e6edf26-f7f4-4990-afcb-1fb485932bc3",
+      "type": "text",
+      "x": 0,
+      "y": 9,
+      "width": 12,
+      "height": 11,
+      "text": "I'm not entirely sure what route I intend to go with this but I do have some fuzzy ideas in mind. The most clear idea is that I want to utilize geometric algebra to optimize either calculations or the encoding/transport of information. Thus, its clear I must dedicate myself to learning geometric algebra. This project is a elegant culmination of my interests (math, cs, ce) and allows me to learn fundamental aspects of them and build the first creation in the line of many.",
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "b3525d73-50fd-4b0e-8594-4f68904cb72b",
+      "type": "text",
+      "x": 15,
+      "y": 0,
+      "width": 15,
+      "height": 29,
+      "text": "Here, I will chronicle my journey in learning the foundations of Geometric Algebra. I will be following Linear and Geometric Algebra by Alan Macdonald. I intend to work through this book quite rigorously. This book is structured with content building towards a definition or theorem and then guiding the reader to prove the theorem followed by some exercises applying the content previous, followed by the whole thing again. At the end of the chapter is a batch of problems that are much more challenging than the exercises interspersed through the chapter. I plan to do 70% of exercises and 90% of problems. \n\nAs I get farther through the book, I'll also try building a geometric algebra calculator in C just to enhance my understanding. As I continue past that, I will read a few research papers in tandem with the textbook. As I near the end, I will begin writing some computer architecture in C/SystemVerilog. This part isn't quite clear but I'll figure it out as I go.  ",
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "e3f43e8b-9c5e-43c0-919c-90a0857e6149",
+      "type": "line",
+      "points": [
+        [
+          11.441859361241718,
+          24.936878266082527
+        ],
+        [
+          13.441859361241718,
+          24.936878266082527
+        ],
+        [
+          13.441859361241718,
+          0.9368782660825268
+        ],
+        [
+          14.441859361241718,
+          0.9368782660825268
+        ]
+      ],
+      "arrowhead": true
+    },
+    {
+      "id": "77dfe482-ed5c-47b9-b79c-313726733eb0",
+      "type": "file",
+      "src": "/personal/assets/file-095e1a39-a286-4611-b793-55b499e10945.jpg",
+      "filename": "51damuvmLvL._AC_UF1000,1000_QL80_.jpg",
+      "plainText": false,
+      "display": "render",
+      "x": 31,
+      "y": 0,
+      "width": 20.183999999999997,
+      "height": 29,
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "38b328bb-47dd-4386-a1d8-d46f0b5e0caa",
+      "type": "text",
+      "x": -1,
+      "y": 31,
+      "width": 12,
+      "height": 2,
+      "text": "Nov 30: ",
+      "font": "baskerville",
+      "fontSize": 30
+    },
+    {
+      "id": "cdde69eb-c106-41dc-8023-b98ab7823706",
+      "type": "text",
+      "x": -1,
+      "y": 33,
+      "width": 15,
+      "height": 6,
+      "text": "- I learned the basics of vectors, oriented lengths vectors, ordered pair vectors, and operations on them. This was quite simple. Not very much to it. ",
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "8fc01124-4b12-4397-adb3-2b1383da389c",
+      "type": "file",
+      "src": "/personal/assets/file-60900d03-415a-49a5-95c2-aaf2525449ac.png",
+      "filename": "Screenshot_20261202_170432.png",
+      "plainText": false,
+      "display": "render",
+      "x": -1.4179562322406731,
+      "y": 37.738779447464744,
+      "width": 15,
+      "height": 24.04883011190234,
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "602b3222-c68a-41ea-90a7-73657471b402",
+      "type": "text",
+      "x": 15,
+      "y": 31,
+      "width": 12,
+      "height": 2,
+      "text": "Dec 1: ",
+      "font": "baskerville",
+      "fontSize": 30
+    },
+    {
+      "id": "ed4a9a84-99a5-476c-93af-b53fdfb80447",
+      "type": "text",
+      "x": 15,
+      "y": 33,
+      "width": 14,
+      "height": 14,
+      "text": "- I learned about vector spaces which was incredibly interesting. The idea that we could define whatever \"vectors\" and operations on those \"vectors\" we wanted so long as they fit the vector space axioms was incredible exciting. Naturally, I learned about subspaces as well. I'm not moving as quickly as I'd like but I don't mind sacrificing progress for depth of understanding since I am now solving many many problems which is no small task.",
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "8481facb-8e28-48fa-8dd4-bde69da2c1d9",
+      "type": "file",
+      "src": "/personal/assets/file-61c33cba-b497-4d65-ac61-5867dcca1679.png",
+      "filename": "Screenshot_20261202_171645.png",
+      "plainText": false,
+      "display": "render",
+      "x": 14,
+      "y": 46,
+      "width": 15.537402050523983,
+      "height": 20.64125795665541,
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "88684224-3b9e-42a8-8834-8c964cfb36cc",
+      "type": "text",
+      "x": 30.626933152580918,
+      "y": 30.738779447464736,
+      "width": 12,
+      "height": 2,
+      "text": "Dec 2: ",
+      "font": "baskerville",
+      "fontSize": 30
+    },
+    {
+      "id": "98e84758-12ef-467a-8d54-c7c16742f761",
+      "type": "text",
+      "x": 30.626933152580918,
+      "y": 32.73877944746474,
+      "width": 27.68292659413607,
+      "height": 18,
+      "text": "- I learned about span, linear combinations, and linear independence. I really love how intuitive this stuff is. Some things take a moment to digest but once you understand it it feels super natural. All of this stuff builds really nicely which I'm not sure is because of the material itself or because of the format of the textbook. It builds quite naturally though. The excercises were also a lot of fun. I wish I could put more written proofs below but I'm currently so slow at LaTeX so I have not really been writing in LaTeX even though I should. As difficulty of the excercises ramp up and proofs becmoe more complex though I will put more deliberate effort in typing up a clean LaTeX proof. ",
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "76f7550f-1d0a-4d54-91df-87486be421ae",
+      "type": "file",
+      "src": "/personal/assets/file-7b641075-f978-4884-8a1a-6f31b6695a7f.png",
+      "filename": "Screenshot_20261202_172410.png",
+      "plainText": false,
+      "display": "render",
+      "x": 30.57516503202197,
+      "y": 44.020541660919115,
+      "width": 13.463219133613988,
+      "height": 20.947388128915303,
+      "font": "xanh",
+      "fontSize": 18
+    },
+    {
+      "id": "ae246076-bf63-4d03-88a0-ba73bc4c837c",
+      "type": "file",
+      "src": "/personal/assets/file-91a7d154-12c3-4b0a-8436-455aaf68fc0c.png",
+      "filename": "Screenshot_20261202_172524.png",
+      "plainText": false,
+      "display": "render",
+      "x": 44.147547854698146,
+      "y": 43.96957002850412,
+      "width": 14.585639848815935,
+      "height": 21.515331810182843,
+      "font": "xanh",
+      "fontSize": 18
+    }
+  ],
+  "views": [
+    {
+      "id": "b582620f-6e1b-4a62-8eb5-687bde62abb3",
+      "name": "Preface and Purpose",
+      "x": -1,
+      "y": -1,
+      "width": 53,
+      "height": 31
+    },
+    {
+      "id": "eedb22db-e7e8-4a89-9429-ae893bc5fa3f",
+      "name": "Beginnings",
+      "x": -2,
+      "y": 30,
+      "width": 62,
+      "height": 37
+    }
+  ],
+  "defaultViewId": "b582620f-6e1b-4a62-8eb5-687bde62abb3"
+}

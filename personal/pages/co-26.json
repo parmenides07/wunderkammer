@@ -108,6 +108,18 @@
       "text": "@Sci_Cmp",
       "font": "baskerville",
       "fontSize": 26
+    },
+    {
+      "id": "88c424ad-343e-4b47-be51-1c505f8857f6",
+      "type": "text",
+      "x": -13.792206361185716,
+      "y": -15.233184517822346,
+      "width": 12,
+      "height": 5,
+      "font": "xanh",
+      "fontSize": 18,
+      "text": "New link",
+      "href": "/personal/#/home"
     }
   ],
   "mode": "index",
@@ -119,9 +131,16 @@
       "c9b7a48a-a076-4d17-83b7-c390d6dd928d",
       "18910c28-4a2f-4162-b39f-40480738a2f0",
       "72f0645a-072d-43ec-9f30-bba2cebce086",
-      "e25a3ef2-58e5-40c8-b444-7e43ee5e31a1"
+      "e25a3ef2-58e5-40c8-b444-7e43ee5e31a1",
+      "88c424ad-343e-4b47-be51-1c505f8857f6"
     ],
     "image": "a94fe1b0-684b-4aed-ad76-031a60306d20",
-    "hidden": []
+    "hidden": [],
+    "labels": {
+      "88c424ad-343e-4b47-be51-1c505f8857f6": {
+        "name": "g_alge",
+        "code": "110"
+      }
+    }
   }
 }
